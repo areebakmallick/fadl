@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Fadl — Community Food Rescue"
+description = "Mobile-first community food rescue web app for masjids, MSAs, community groups, and shelters. Includes host/receiver accounts, Nominatim address geocoding, one-tap demo logins, fast leftover food posting with safety checklist, saved pickup notes, Post Again, and a live Tonight dashboard with auto-expiring posts."
+version = "1.0.0"
+id = "artifacts/fadl"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24954
+
+[services.development]
+run = "pnpm --filter @workspace/fadl run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fadl", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/fadl/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24954"
+BASE_PATH = "/"

@@ -1,0 +1,850 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Fadl Community Food Rescue API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Accounts, authentication, and organization profiles
+  - name: geocode
+    description: Address geocoding via Nominatim with caching
+  - name: posts
+    description: Leftover food posts and host/receiver feeds
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current authenticated user and organization profile
+      responses:
+        "200":
+          description: Current session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+
+  /auth/register:
+    post:
+      operationId: registerAccount
+      tags: [auth]
+      summary: Register a new host, receiver, or dual-role account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Account created and logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginAccount
+      tags: [auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/demo-login:
+    post:
+      operationId: demoLogin
+      tags: [auth]
+      summary: One-tap login into a seeded demo account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoLoginInput"
+      responses:
+        "200":
+          description: Logged into demo account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "400":
+          description: Invalid demo role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutAccount
+      tags: [auth]
+      summary: Log out current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /profile:
+    patch:
+      operationId: updateProfile
+      tags: [auth]
+      summary: Update current organization profile and saved pickup notes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /geocode:
+    get:
+      operationId: geocodeAddress
+      tags: [geocode]
+      summary: Geocode a street address using Nominatim with database caching
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+          description: Address query string
+      responses:
+        "200":
+          description: Geocoded coordinates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeocodeResult"
+        "404":
+          description: Address not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/mine:
+    get:
+      operationId: listMyHostPosts
+      tags: [posts]
+      summary: Get the host's Tonight dashboard posts, past posts, and saved pickup notes
+      responses:
+        "200":
+          description: Host dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostDashboardData"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/nearby:
+    get:
+      operationId: listNearbyPosts
+      tags: [posts]
+      summary: List active leftover food posts for receivers, with distance from receiver location
+      responses:
+        "200":
+          description: Nearby food posts for Find food view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NearbyPostsData"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts:
+    post:
+      operationId: createFoodPost
+      tags: [posts]
+      summary: Create a new leftover food post as a host
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodPostInput"
+      responses:
+        "201":
+          description: Food post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodPost"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/{id}:
+    get:
+      operationId: getFoodPost
+      tags: [posts]
+      summary: Get a single food post by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Food post details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodPost"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteFoodPost
+      tags: [posts]
+      summary: Delete a food post owned by the current host
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/{id}/status:
+    patch:
+      operationId: updateFoodPostStatus
+      tags: [posts]
+      summary: Update status or remaining plates of a host's food post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodPostStatusUpdate"
+      responses:
+        "200":
+          description: Updated food post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodPost"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    OkResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+        - ok
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    AccountRole:
+      type: string
+      enum: [host, receiver, both]
+
+    HostType:
+      type: string
+      enum: [masjid, msa, community_org, event_venue, other]
+
+    ReceiverType:
+      type: string
+      enum: [shelter, student_association, food_bank, community_group]
+
+    EventType:
+      type: string
+      enum: [iftar, eid_event, community_dinner, wedding_walima, conference, other]
+
+    QuantityUnit:
+      type: string
+      enum: [plates, trays]
+
+    StorageMethod:
+      type: string
+      enum: [kept_hot, refrigerated, room_temperature]
+
+    AllergenTag:
+      type: string
+      enum: [nuts, dairy, gluten, eggs, seafood, sesame]
+
+    PostStatus:
+      type: string
+      enum: [available, partly_claimed, fully_claimed, picked_up, expired]
+
+    UserProfile:
+      type: object
+      required:
+        - id
+        - email
+        - role
+        - organizationName
+        - hostType
+        - receiverType
+        - address
+        - latitude
+        - longitude
+        - contactName
+        - contactPhone
+        - maxTravelDistanceKm
+        - verified
+        - savedPickupNotes
+        - createdAt
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/AccountRole"
+        organizationName:
+          type: string
+        hostType:
+          type: ["string", "null"]
+        receiverType:
+          type: ["string", "null"]
+        address:
+          type: string
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        maxTravelDistanceKm:
+          type: ["number", "null"]
+        verified:
+          type: boolean
+        savedPickupNotes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AuthSession:
+      type: object
+      required:
+        - user
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/UserProfile"
+            - type: "null"
+
+    RegisterInput:
+      type: object
+      required:
+        - email
+        - password
+        - role
+        - organizationName
+        - address
+        - contactName
+        - contactPhone
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          $ref: "#/components/schemas/AccountRole"
+        organizationName:
+          type: string
+          minLength: 2
+        hostType:
+          type: ["string", "null"]
+        receiverType:
+          type: ["string", "null"]
+        address:
+          type: string
+          minLength: 4
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        contactName:
+          type: string
+          minLength: 2
+        contactPhone:
+          type: string
+          minLength: 7
+        maxTravelDistanceKm:
+          type: ["number", "null"]
+
+    LoginInput:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    DemoLoginInput:
+      type: object
+      required:
+        - demoRole
+      properties:
+        demoRole:
+          type: string
+          enum: [masjid, shelter, student_group]
+
+    ProfileUpdate:
+      type: object
+      properties:
+        organizationName:
+          type: string
+          minLength: 2
+        hostType:
+          type: ["string", "null"]
+        receiverType:
+          type: ["string", "null"]
+        address:
+          type: string
+          minLength: 4
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        contactName:
+          type: string
+          minLength: 2
+        contactPhone:
+          type: string
+          minLength: 7
+        maxTravelDistanceKm:
+          type: ["number", "null"]
+        savedPickupNotes:
+          type: ["string", "null"]
+
+    GeocodeResult:
+      type: object
+      required:
+        - query
+        - displayName
+        - latitude
+        - longitude
+        - cached
+      properties:
+        query:
+          type: string
+        displayName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        cached:
+          type: boolean
+
+    FoodPost:
+      type: object
+      required:
+        - id
+        - hostId
+        - dishName
+        - eventType
+        - quantity
+        - unit
+        - platesPerTray
+        - totalPlates
+        - platesRemaining
+        - pickupDeadline
+        - cookedAt
+        - storageMethod
+        - allergens
+        - isHalal
+        - isVegetarian
+        - pickupNotes
+        - photoDataUrl
+        - status
+        - isSample
+        - createdAt
+      properties:
+        id:
+          type: integer
+        hostId:
+          type: integer
+        dishName:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        quantity:
+          type: integer
+        unit:
+          $ref: "#/components/schemas/QuantityUnit"
+        platesPerTray:
+          type: ["integer", "null"]
+        totalPlates:
+          type: integer
+        platesRemaining:
+          type: integer
+        pickupDeadline:
+          type: string
+        cookedAt:
+          type: string
+        storageMethod:
+          $ref: "#/components/schemas/StorageMethod"
+        allergens:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenTag"
+        isHalal:
+          type: boolean
+        isVegetarian:
+          type: boolean
+        pickupNotes:
+          type: ["string", "null"]
+        photoDataUrl:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/PostStatus"
+        isSample:
+          type: boolean
+        createdAt:
+          type: string
+
+    NearbyFoodPost:
+      type: object
+      required:
+        - id
+        - hostId
+        - dishName
+        - eventType
+        - quantity
+        - unit
+        - platesPerTray
+        - totalPlates
+        - platesRemaining
+        - pickupDeadline
+        - cookedAt
+        - storageMethod
+        - allergens
+        - isHalal
+        - isVegetarian
+        - pickupNotes
+        - photoDataUrl
+        - status
+        - isSample
+        - createdAt
+        - hostName
+        - hostType
+        - hostAddress
+        - hostContactName
+        - hostContactPhone
+        - hostLatitude
+        - hostLongitude
+        - distanceKm
+        - withinRange
+      properties:
+        id:
+          type: integer
+        hostId:
+          type: integer
+        dishName:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        quantity:
+          type: integer
+        unit:
+          $ref: "#/components/schemas/QuantityUnit"
+        platesPerTray:
+          type: ["integer", "null"]
+        totalPlates:
+          type: integer
+        platesRemaining:
+          type: integer
+        pickupDeadline:
+          type: string
+        cookedAt:
+          type: string
+        storageMethod:
+          $ref: "#/components/schemas/StorageMethod"
+        allergens:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenTag"
+        isHalal:
+          type: boolean
+        isVegetarian:
+          type: boolean
+        pickupNotes:
+          type: ["string", "null"]
+        photoDataUrl:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/PostStatus"
+        isSample:
+          type: boolean
+        createdAt:
+          type: string
+        hostName:
+          type: string
+        hostType:
+          type: ["string", "null"]
+        hostAddress:
+          type: string
+        hostContactName:
+          type: string
+        hostContactPhone:
+          type: string
+        hostLatitude:
+          type: ["number", "null"]
+        hostLongitude:
+          type: ["number", "null"]
+        distanceKm:
+          type: ["number", "null"]
+        withinRange:
+          type: boolean
+
+    FoodPostInput:
+      type: object
+      required:
+        - dishName
+        - eventType
+        - quantity
+        - unit
+        - pickupDeadline
+        - cookedAt
+        - storageMethod
+        - allergens
+        - isHalal
+        - isVegetarian
+        - safetyPreparedSafely
+        - safetyAllergensListed
+        - safetyAuthorizedToDonate
+      properties:
+        dishName:
+          type: string
+          minLength: 2
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        quantity:
+          type: integer
+          minimum: 1
+        unit:
+          $ref: "#/components/schemas/QuantityUnit"
+        platesPerTray:
+          type: ["integer", "null"]
+        pickupDeadline:
+          type: string
+        cookedAt:
+          type: string
+        storageMethod:
+          $ref: "#/components/schemas/StorageMethod"
+        allergens:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenTag"
+        isHalal:
+          type: boolean
+        isVegetarian:
+          type: boolean
+        pickupNotes:
+          type: ["string", "null"]
+        savePickupNotes:
+          type: boolean
+        photoDataUrl:
+          type: ["string", "null"]
+        safetyPreparedSafely:
+          type: boolean
+        safetyAllergensListed:
+          type: boolean
+        safetyAuthorizedToDonate:
+          type: boolean
+
+    FoodPostStatusUpdate:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: "#/components/schemas/PostStatus"
+        platesRemaining:
+          type: ["integer", "null"]
+
+    HostDashboardSummary:
+      type: object
+      required:
+        - activeCount
+        - tonightPlatesTotal
+        - tonightPlatesLeft
+        - pastCount
+      properties:
+        activeCount:
+          type: integer
+        tonightPlatesTotal:
+          type: integer
+        tonightPlatesLeft:
+          type: integer
+        pastCount:
+          type: integer
+
+    HostDashboardData:
+      type: object
+      required:
+        - tonightPosts
+        - pastPosts
+        - savedPickupNotes
+        - summary
+      properties:
+        tonightPosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/FoodPost"
+        pastPosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/FoodPost"
+        savedPickupNotes:
+          type: ["string", "null"]
+        summary:
+          $ref: "#/components/schemas/HostDashboardSummary"
+
+    NearbyPostsData:
+      type: object
+      required:
+        - posts
+        - receiverMaxDistanceKm
+        - receiverVerified
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/NearbyFoodPost"
+        receiverMaxDistanceKm:
+          type: ["number", "null"]
+        receiverVerified:
+          type: boolean

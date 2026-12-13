@@ -1,0 +1,103 @@
+import { Link, useLocation } from "wouter";
+import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck } from "lucide-react";
+import { useDemoLogin } from "@workspace/api-client-react";
+import type { DemoLoginInputDemoRole } from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
+import { Crescent, Stars } from "@/components/brand";
+import { useRefreshSession, errMsg } from "@/lib/fadl";
+
+const DEMOS: { role: DemoLoginInputDemoRole; label: string; sub: string; icon: typeof Building2; to: string }[] = [
+  { role: "masjid", label: "Try as Masjid", sub: "Post tonight's leftovers", icon: Building2, to: "/tonight" },
+  { role: "shelter", label: "Try as Shelter", sub: "Find food nearby", icon: HeartHandshake, to: "/find" },
+  { role: "student_group", label: "Try as Student Group", sub: "Post and find, both", icon: GraduationCap, to: "/tonight" },
+];
+
+export function DemoButtons({ dark = false }: { dark?: boolean }) {
+  const demo = useDemoLogin();
+  const refresh = useRefreshSession();
+  const [, nav] = useLocation();
+  const { toast } = useToast();
+  return (
+    <div className="grid gap-3">
+      {DEMOS.map(({ role, label, sub, icon: Icon, to }) => {
+        const busy = demo.isPending && demo.variables?.data.demoRole === role;
+        return (
+          <button key={role} data-testid={`button-demo-${role}`} disabled={demo.isPending}
+            onClick={() => demo.mutate({ data: { demoRole: role } }, {
+              onSuccess: async () => { await refresh(); nav(to); },
+              onError: (e) => toast({ title: "Demo login failed", description: errMsg(e), variant: "destructive" }),
+            })}
+            className={`tap flex min-h-[4.25rem] items-center gap-4 rounded-2xl px-4 text-left ${dark ? "bg-[hsl(222_45%_20%)] text-[hsl(40_45%_95%)] ring-1 ring-[hsl(40_80%_55%/.25)]" : "card-warm"}`}>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold text-[hsl(222_55%_13%)]">
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Icon className="h-5 w-5" />}
+            </span>
+            <span className="flex-1">
+              <span className="block font-semibold">{label}</span>
+              <span className={`block text-sm ${dark ? "text-[hsl(40_25%_75%)]" : "text-muted-foreground"}`}>{sub}</span>
+            </span>
+            <ArrowRight className="h-5 w-5 opacity-60" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const STEPS = [
+  { icon: Camera, t: "Post", d: "Snap the trays, set a pickup time. Under 30 seconds." },
+  { icon: Send, t: "Offer", d: "Nearby shelters and student groups see it, with distance and a live countdown." },
+  { icon: Truck, t: "Pickup", d: "They come to the side door. Food reaches people, not the bin." },
+];
+
+export default function Landing() {
+  return (
+    <div className="min-h-[100dvh]">
+      <section className="night-sky relative overflow-hidden px-5 pb-14 pt-8 text-[hsl(40_45%_95%)]">
+        <Stars />
+        <div className="relative mx-auto max-w-xl">
+          <div className="flex items-center justify-between rise">
+            <span className="inline-flex items-center gap-1.5"><Crescent className="h-6 w-6" /><span className="font-display text-2xl font-semibold">Fadl</span></span>
+            <Link href="/login" data-testid="link-signin" className="tap rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]">Sign in</Link>
+          </div>
+          <div className="mt-14 rise" style={{ animationDelay: ".1s" }}>
+            <Crescent className="h-14 w-14" />
+            <h1 className="font-display mt-4 text-[2.9rem] font-semibold leading-[1.02]">Iftar leftovers,<br /><span className="text-gold italic">rescued tonight.</span></h1>
+            <p className="mt-5 max-w-sm text-[hsl(40_25%_80%)]">
+              <span className="font-display italic text-gold">Fadl</span> means both <em>surplus</em> and <em>bounty, grace</em> in Arabic. What's left over is still a gift.
+            </p>
+          </div>
+          <div className="mt-9 rise" style={{ animationDelay: ".2s" }}>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[hsl(40_60%_70%)]">One tap demo</p>
+            <DemoButtons dark />
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-xl px-5 py-12">
+        <h2 className="font-display text-3xl font-semibold">How it works</h2>
+        <ol className="mt-6 space-y-4">
+          {STEPS.map(({ icon: Icon, t, d }, i) => (
+            <li key={t} className="card-warm flex gap-4 p-5 rise" style={{ animationDelay: `${0.1 * i}s` }}>
+              <div className="flex flex-col items-center">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-navy text-gold"><Icon className="h-5 w-5" /></span>
+              </div>
+              <div>
+                <p className="font-num text-xs text-muted-foreground">0{i + 1}</p>
+                <h3 className="font-display text-xl font-semibold">{t}</h3>
+                <p className="mt-1 text-muted-foreground">{d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-8 rounded-2xl bg-[hsl(42_85%_90%)] p-5 text-[hsl(222_55%_16%)]">
+          Works for <strong>masjids</strong>, <strong>MSAs</strong>, <strong>community groups</strong>, and <strong>event venues</strong> — anywhere a long table ends with full trays.
+        </p>
+        <div className="mt-8 grid gap-3">
+          <Link href="/signup" data-testid="link-signup" className="tap btn-navy flex items-center justify-center gap-2">Create account <ArrowRight className="h-4 w-4" /></Link>
+          <Link href="/login" data-testid="link-login" className="tap card-warm flex min-h-14 items-center justify-center font-semibold">Sign in</Link>
+        </div>
+        <p className="mt-10 text-center text-xs text-muted-foreground">Built for volunteers at 9 PM, one hand free.</p>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,284 @@
+import { eq, and } from "drizzle-orm";
+import { db, usersTable, foodPostsTable, geocodeCacheTable } from "@workspace/db";
+import { hashPassword } from "./auth";
+import { logger } from "./logger";
+
+export const DEMO_ACCOUNTS = {
+  masjid: {
+    email: "host@demo.com",
+    role: "host" as const,
+    organizationName: "Campbellton Islamic Centre",
+    hostType: "masjid",
+    receiverType: null,
+    address: "1425 Danforth Ave, Toronto, ON M4J 1N2",
+    latitude: 43.6826,
+    longitude: -79.327,
+    contactName: "Br. Ahmed Hassan",
+    contactPhone: "(416) 555-0142",
+    maxTravelDistanceKm: null,
+    verified: false,
+    savedPickupNotes:
+      "Side entrance off Monarch Park Ave — ring bell and ask for Br. Ahmed.",
+  },
+  shelter: {
+    email: "shelter@demo.com",
+    role: "receiver" as const,
+    organizationName: "Beaverbrook Shelter",
+    hostType: null,
+    receiverType: "shelter",
+    address: "450 Pape Ave, Toronto, ON M4K 3P9",
+    latitude: 43.6768,
+    longitude: -79.3508,
+    contactName: "Sarah Lin",
+    contactPhone: "(416) 555-0198",
+    maxTravelDistanceKm: 6,
+    verified: true,
+    savedPickupNotes: null,
+  },
+  student_group: {
+    email: "students@demo.com",
+    role: "both" as const,
+    organizationName: "Campus MSA",
+    hostType: "msa",
+    receiverType: "student_association",
+    address: "350 Victoria St, Toronto, ON M5B 2K3",
+    latitude: 43.6655,
+    longitude: -79.3712,
+    contactName: "Yusuf Patel",
+    contactPhone: "(416) 555-0174",
+    maxTravelDistanceKm: 10,
+    verified: true,
+    savedPickupNotes:
+      "Student Centre north loading door — call Yusuf when pulling up.",
+  },
+};
+
+function nightsAgo(days: number, hourOffset = 0): Date {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - days);
+  d.setUTCHours(d.getUTCHours() + hourOffset);
+  return d;
+}
+
+export async function seedDemoData(): Promise<void> {
+  try {
+    const passwordHash = hashPassword("demo1234");
+    const accountIds: Record<string, number> = {};
+
+    for (const [key, acct] of Object.entries(DEMO_ACCOUNTS)) {
+      const existing = await db
+        .select()
+        .from(usersTable)
+        .where(eq(usersTable.email, acct.email))
+        .limit(1);
+
+      if (existing[0]) {
+        accountIds[key] = existing[0].id;
+      } else {
+        const [inserted] = await db
+          .insert(usersTable)
+          .values({
+            email: acct.email,
+            passwordHash,
+            role: acct.role,
+            organizationName: acct.organizationName,
+            hostType: acct.hostType,
+            receiverType: acct.receiverType,
+            address: acct.address,
+            latitude: acct.latitude,
+            longitude: acct.longitude,
+            contactName: acct.contactName,
+            contactPhone: acct.contactPhone,
+            maxTravelDistanceKm: acct.maxTravelDistanceKm,
+            verified: acct.verified,
+            savedPickupNotes: acct.savedPickupNotes,
+          })
+          .returning({ id: usersTable.id });
+
+        accountIds[key] = inserted.id;
+        logger.info({ email: acct.email }, "Seeded demo account");
+      }
+
+      // Also cache demo addresses in geocode_cache
+      const normalized = acct.address.trim().toLowerCase().replace(/\s+/g, " ");
+      await db
+        .insert(geocodeCacheTable)
+        .values({
+          normalizedQuery: normalized,
+          displayName: acct.address,
+          latitude: acct.latitude,
+          longitude: acct.longitude,
+        })
+        .onConflictDoNothing();
+    }
+
+    // Seed 5 sample past iftar posts for Campbellton Islamic Centre
+    const masjidId = accountIds["masjid"];
+    if (masjidId) {
+      const existingMasjidSamples = await db
+        .select({ id: foodPostsTable.id })
+        .from(foodPostsTable)
+        .where(
+          and(
+            eq(foodPostsTable.hostId, masjidId),
+            eq(foodPostsTable.isSample, true),
+          ),
+        )
+        .limit(1);
+
+      if (existingMasjidSamples.length === 0) {
+        await db.insert(foodPostsTable).values([
+          {
+            hostId: masjidId,
+            dishName: "Chicken Biryani",
+            eventType: "iftar",
+            quantity: 3,
+            unit: "trays",
+            platesPerTray: 15,
+            totalPlates: 45,
+            platesRemaining: 0,
+            cookedAt: nightsAgo(1, -3),
+            pickupDeadline: nightsAgo(1, 0),
+            storageMethod: "kept_hot",
+            allergens: ["dairy", "nuts"],
+            isHalal: true,
+            isVegetarian: false,
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Br. Ahmed.",
+            status: "picked_up",
+            isSample: true,
+            createdAt: nightsAgo(1, -1),
+          },
+          {
+            hostId: masjidId,
+            dishName: "Lamb Mandi & Salata",
+            eventType: "iftar",
+            quantity: 30,
+            unit: "plates",
+            platesPerTray: null,
+            totalPlates: 30,
+            platesRemaining: 0,
+            cookedAt: nightsAgo(2, -3),
+            pickupDeadline: nightsAgo(2, 0),
+            storageMethod: "kept_hot",
+            allergens: ["nuts"],
+            isHalal: true,
+            isVegetarian: false,
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Br. Ahmed.",
+            status: "picked_up",
+            isSample: true,
+            createdAt: nightsAgo(2, -1),
+          },
+          {
+            hostId: masjidId,
+            dishName: "Red Lentil Shorba & Warm Pita",
+            eventType: "iftar",
+            quantity: 2,
+            unit: "trays",
+            platesPerTray: 12,
+            totalPlates: 24,
+            platesRemaining: 0,
+            cookedAt: nightsAgo(3, -3),
+            pickupDeadline: nightsAgo(3, 0),
+            storageMethod: "kept_hot",
+            allergens: ["gluten", "sesame"],
+            isHalal: true,
+            isVegetarian: true,
+            pickupNotes: "Kitchen back door, containers ready in insulated bags.",
+            status: "picked_up",
+            isSample: true,
+            createdAt: nightsAgo(3, -1),
+          },
+          {
+            hostId: masjidId,
+            dishName: "Beef Nihari & Garlic Naan",
+            eventType: "iftar",
+            quantity: 25,
+            unit: "plates",
+            platesPerTray: null,
+            totalPlates: 25,
+            platesRemaining: 25,
+            cookedAt: nightsAgo(4, -3),
+            pickupDeadline: nightsAgo(4, 0),
+            storageMethod: "kept_hot",
+            allergens: ["gluten", "dairy"],
+            isHalal: true,
+            isVegetarian: false,
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Br. Ahmed.",
+            status: "expired",
+            isSample: true,
+            createdAt: nightsAgo(4, -1),
+          },
+          {
+            hostId: masjidId,
+            dishName: "Chana Masala & Basmati Rice",
+            eventType: "iftar",
+            quantity: 2,
+            unit: "trays",
+            platesPerTray: 15,
+            totalPlates: 30,
+            platesRemaining: 0,
+            cookedAt: nightsAgo(5, -3),
+            pickupDeadline: nightsAgo(5, 0),
+            storageMethod: "kept_hot",
+            allergens: [],
+            isHalal: true,
+            isVegetarian: true,
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Br. Ahmed.",
+            status: "picked_up",
+            isSample: true,
+            createdAt: nightsAgo(5, -1),
+          },
+        ]);
+        logger.info("Seeded 5 sample past posts for Campbellton Islamic Centre");
+      }
+    }
+
+    // Seed 1 sample past community dinner post for Campus MSA
+    const msaId = accountIds["student_group"];
+    if (msaId) {
+      const existingMsaSamples = await db
+        .select({ id: foodPostsTable.id })
+        .from(foodPostsTable)
+        .where(
+          and(
+            eq(foodPostsTable.hostId, msaId),
+            eq(foodPostsTable.isSample, true),
+          ),
+        )
+        .limit(1);
+
+      if (existingMsaSamples.length === 0) {
+        await db.insert(foodPostsTable).values([
+          {
+            hostId: msaId,
+            dishName: "Chicken Shawarma Wraps & Hummus Platter",
+            eventType: "community_dinner",
+            quantity: 28,
+            unit: "plates",
+            platesPerTray: null,
+            totalPlates: 28,
+            platesRemaining: 0,
+            cookedAt: nightsAgo(2, -3),
+            pickupDeadline: nightsAgo(2, 0),
+            storageMethod: "room_temperature",
+            allergens: ["gluten", "sesame", "dairy"],
+            isHalal: true,
+            isVegetarian: false,
+            pickupNotes:
+              "Student Centre north loading door — call Yusuf when pulling up.",
+            status: "picked_up",
+            isSample: true,
+            createdAt: nightsAgo(2, -1),
+          },
+        ]);
+        logger.info("Seeded 1 sample past post for Campus MSA");
+      }
+    }
+  } catch (err) {
+    logger.error({ err }, "Failed seeding demo data");
+  }
+}
