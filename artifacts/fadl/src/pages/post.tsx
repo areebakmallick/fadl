@@ -57,7 +57,10 @@ export default function PostFood() {
   useEffect(() => {
     if (notesInit.current || fromId) return;
     const saved = dash.data?.savedPickupNotes ?? user?.savedPickupNotes;
-    if (dash.data || user) { notesInit.current = true; if (saved) setNotes(saved); }
+    if (saved) {
+      notesInit.current = true;
+      setNotes(saved);
+    }
   }, [dash.data, user, fromId]);
 
   const prefilled = useRef(false);
@@ -183,7 +186,7 @@ export default function PostFood() {
       </Section>
 
       <Section n={10} title="Pickup notes">
-        <textarea data-testid="input-notes" rows={2} className="field resize-none" placeholder="Side door, ask for Br. Ahmed" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <textarea data-testid="input-notes" rows={2} className="field resize-none" placeholder="Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick." value={notes} onChange={(e) => setNotes(e.target.value)} />
         <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" data-testid="checkbox-save-notes" checked={saveNotes} onChange={(e) => setSaveNotes(e.target.checked)} className="h-5 w-5 accent-[hsl(222_55%_16%)]" />Save as my default pickup notes</label>
       </Section>
 

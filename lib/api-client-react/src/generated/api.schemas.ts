@@ -215,6 +215,8 @@ export interface PostClaimSummary {
   id: number;
   receiverId: number;
   receiverName: string;
+  /** @nullable */
+  receiverType: string | null;
   receiverVerified: boolean;
   platesClaimed: number;
   pickupCode: string;

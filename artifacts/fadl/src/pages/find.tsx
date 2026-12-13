@@ -415,11 +415,13 @@ function FoodCard({
   p,
   i,
   isExclusive = false,
+  standingMaxPlates,
   onClaimed,
 }: {
   p: NearbyFoodPost;
   i: number;
   isExclusive?: boolean;
+  standingMaxPlates: number | null;
   onClaimed: (claim: ReceiverClaim) => void;
 }) {
   const qc = useQueryClient();
@@ -429,16 +431,23 @@ function FoodCard({
   const declineMut = useDeclineOffer();
 
   const maxClaimable = p.platesRemaining;
-  const defaultPlates = isExclusive && p.offeredPlates
-    ? Math.min(p.offeredPlates, maxClaimable)
-    : maxClaimable;
+  const defaultPlates = Math.max(
+    1,
+    standingMaxPlates != null
+      ? Math.min(maxClaimable, standingMaxPlates)
+      : maxClaimable,
+  );
 
   const [claiming, setClaiming] = useState(false);
   const [plates, setPlates] = useState(defaultPlates);
 
   useEffect(() => {
-    setPlates((prev) => Math.min(Math.max(1, prev), maxClaimable));
-  }, [maxClaimable]);
+    if (!claiming) {
+      setPlates(defaultPlates);
+    } else {
+      setPlates((prev) => Math.min(Math.max(1, prev), maxClaimable));
+    }
+  }, [defaultPlates, maxClaimable, claiming]);
 
   const SIcon = STORAGE_ICON[p.storageMethod];
   const offerMsLeft = p.offerExpiresAt
@@ -616,7 +625,7 @@ function FoodCard({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPlates((n) => Math.max(1, n - 5))}
+                  onClick={() => setPlates((n) => Math.max(1, n - 1))}
                   className="tap grid h-9 w-9 place-items-center rounded-xl border border-input bg-background"
                   aria-label="Decrease plates"
                 >
@@ -641,7 +650,7 @@ function FoodCard({
                 <button
                   type="button"
                   onClick={() =>
-                    setPlates((n) => Math.min(maxClaimable, n + 5))
+                    setPlates((n) => Math.min(maxClaimable, n + 1))
                   }
                   className="tap grid h-9 w-9 place-items-center rounded-xl border border-input bg-background"
                   aria-label="Increase plates"
@@ -700,13 +709,13 @@ function FoodCard({
             type="button"
             data-testid={`button-claim-${p.id}`}
             onClick={() => {
-              setPlates(maxClaimable);
+              setPlates(defaultPlates);
               setClaiming(true);
             }}
             className="tap btn-navy flex w-full min-h-12 items-center justify-center gap-2 text-sm"
           >
             <Ticket className="h-4 w-4 text-gold" />
-            Claim food
+            Claim ({defaultPlates} plates)
           </button>
         )}
       </div>
@@ -801,11 +810,22 @@ export default function Find() {
     typeof Notification === "undefined" ? "unsupported" : Notification.permission,
   );
 
+  const { data: standingData } = useGetMyStandingClaim();
+  const standingMaxPlates = standingData?.standingClaim?.maxPlates ?? null;
+
   const { data, isLoading, isError, refetch, isFetching } = useListNearbyPosts({
-    query: { refetchInterval: 5000 },
+    query: {
+      refetchInterval: 5000,
+      refetchIntervalInBackground: true,
+      staleTime: 0,
+    },
   });
   const { data: myClaims = [] } = useListMyClaims({
-    query: { refetchInterval: 5000 },
+    query: {
+      refetchInterval: 5000,
+      refetchIntervalInBackground: true,
+      staleTime: 0,
+    },
   });
 
   // Notify receiver via Browser Notification when a new exclusive offer arrives
@@ -973,6 +993,7 @@ export default function Find() {
                   p={p}
                   i={i}
                   isExclusive
+                  standingMaxPlates={standingMaxPlates}
                   onClaimed={() => setTab("pickups")}
                 />
               ))}
@@ -991,6 +1012,7 @@ export default function Find() {
                   key={`open-${p.id}`}
                   p={p}
                   i={i}
+                  standingMaxPlates={standingMaxPlates}
                   onClaimed={() => setTab("pickups")}
                 />
               ))}

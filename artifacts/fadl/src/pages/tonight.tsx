@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -28,6 +29,7 @@ import { StatusBadge, Countdown } from "@/components/brand";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
+  RECEIVER_TYPE_LABELS,
   STORAGE_LABELS,
   fmtDate,
   fmtTime,
@@ -42,7 +44,15 @@ export const STORAGE_ICON = {
   room_temperature: Thermometer,
 } as const;
 
-function TonightCard({ p, i }: { p: FoodPost; i: number }) {
+function TonightCard({
+  p,
+  i,
+  highlightedClaimIds,
+}: {
+  p: FoodPost;
+  i: number;
+  highlightedClaimIds: Set<number>;
+}) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const now = useNow();
@@ -204,33 +214,66 @@ function TonightCard({ p, i }: { p: FoodPost; i: number }) {
               Claims ({p.claims.length})
             </p>
             <ul className="space-y-2">
-              {p.claims.map((c) => (
-                <li
-                  key={c.id}
-                  data-testid={`host-claim-${c.id}`}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-[hsl(40_45%_98%)] px-3 py-2 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1 font-semibold truncate">
-                      <span>{c.receiverName}</span>
-                      {c.receiverVerified && (
-                        <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[hsl(158_45%_32%)]" />
-                      )}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {c.platesClaimed} plates · claimed {fmtTime(c.claimedAt)}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Code
-                    </span>
-                    <span className="font-num text-base font-bold tracking-widest text-[hsl(222_55%_14%)]">
-                      {c.pickupCode}
-                    </span>
-                  </div>
-                </li>
-              ))}
+              {p.claims.map((c) => {
+                const isNew = highlightedClaimIds.has(c.id);
+                const typeLabel = c.receiverType
+                  ? (RECEIVER_TYPE_LABELS[c.receiverType] ?? c.receiverType)
+                  : null;
+                const statusLabel =
+                  c.status === "picked_up"
+                    ? "Picked up"
+                    : c.status === "cancelled"
+                      ? "Cancelled"
+                      : "Claimed";
+                return (
+                  <li
+                    key={c.id}
+                    data-testid={`host-claim-${c.id}`}
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition-all duration-500 ${
+                      isNew
+                        ? "bg-[hsl(42_85%_90%)] ring-2 ring-[hsl(40_80%_55%)]"
+                        : "bg-[hsl(40_45%_98%)]"
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="flex flex-wrap items-center gap-1.5 font-semibold">
+                        <span className="truncate">{c.receiverName}</span>
+                        {c.receiverVerified && (
+                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[hsl(158_45%_32%)]" />
+                        )}
+                        {typeLabel && (
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            {typeLabel}
+                          </span>
+                        )}
+                      </p>
+                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          {c.platesClaimed} plates
+                        </span>
+                        <span>· {fmtTime(c.claimedAt)}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            c.status === "picked_up"
+                              ? "bg-[hsl(222_55%_16%)] text-[hsl(42_85%_88%)]"
+                              : "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]"
+                          }`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+                        Code
+                      </span>
+                      <span className="font-num text-base font-bold tracking-widest text-[hsl(222_55%_14%)]">
+                        {c.pickupCode}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
@@ -339,9 +382,56 @@ function PastRow({ p }: { p: FoodPost }) {
 }
 
 export default function Tonight() {
+  const { toast } = useToast();
   const { data, isLoading, isError, refetch } = useListMyHostPosts({
-    query: { refetchInterval: 5000 },
+    query: {
+      refetchInterval: 5000,
+      refetchIntervalInBackground: true,
+      staleTime: 0,
+    },
   });
+
+  const seenClaimIds = useRef<Set<number> | null>(null);
+  const [highlightedClaimIds, setHighlightedClaimIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+
+  useEffect(() => {
+    if (!data) return;
+    const allClaims = data.tonightPosts.flatMap((p) => p.claims ?? []);
+    if (seenClaimIds.current === null) {
+      seenClaimIds.current = new Set(allClaims.map((c) => c.id));
+      return;
+    }
+
+    const newlyArrived = allClaims.filter((c) => !seenClaimIds.current!.has(c.id));
+    if (newlyArrived.length === 0) return;
+
+    for (const c of newlyArrived) {
+      seenClaimIds.current.add(c.id);
+      toast({
+        title: `${c.receiverName} claimed ${c.platesClaimed} plates`,
+        description: `Pickup code: ${c.pickupCode}`,
+      });
+    }
+
+    const newIds = newlyArrived.map((c) => c.id);
+    setHighlightedClaimIds((prev) => {
+      const next = new Set(prev);
+      newIds.forEach((id) => next.add(id));
+      return next;
+    });
+
+    const timeout = setTimeout(() => {
+      setHighlightedClaimIds((prev) => {
+        const next = new Set(prev);
+        newIds.forEach((id) => next.delete(id));
+        return next;
+      });
+    }, 8000);
+
+    return () => clearTimeout(timeout);
+  }, [data, toast]);
 
   if (isLoading)
     return (
@@ -444,7 +534,12 @@ export default function Tonight() {
           </div>
         ) : (
           data.tonightPosts.map((p, i) => (
-            <TonightCard key={p.id} p={p} i={i} />
+            <TonightCard
+              key={p.id}
+              p={p}
+              i={i}
+              highlightedClaimIds={highlightedClaimIds}
+            />
           ))
         )}
       </section>

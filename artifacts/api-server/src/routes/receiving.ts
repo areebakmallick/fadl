@@ -367,6 +367,7 @@ router.post("/posts/:id/claim", async (req, res) => {
 });
 
 router.get("/claims/mine", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const user = await getSessionUser(req);
   if (!user) {
     res.status(401).json({ error: "Please sign in first." });

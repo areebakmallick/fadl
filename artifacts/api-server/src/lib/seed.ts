@@ -23,7 +23,8 @@ export const DEMO_ACCOUNTS = {
     contactPhone: "(416) 555-0142",
     maxTravelDistanceKm: null,
     verified: false,
-    savedPickupNotes: "Side door, ask for Sr. Areeba Mallick",
+    savedPickupNotes:
+      "Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick.",
   },
   shelter: {
     email: "shelter@demo.com",
@@ -148,7 +149,8 @@ export async function seedDemoData(): Promise<void> {
             allergens: ["dairy", "nuts"],
             isHalal: true,
             isVegetarian: false,
-            pickupNotes: "Side door, ask for Sr. Areeba Mallick",
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick.",
             status: "picked_up",
             isSample: true,
             createdAt: nightsAgo(1, -1),
@@ -168,7 +170,8 @@ export async function seedDemoData(): Promise<void> {
             allergens: ["nuts"],
             isHalal: true,
             isVegetarian: false,
-            pickupNotes: "Side door, ask for Sr. Areeba Mallick",
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick.",
             status: "picked_up",
             isSample: true,
             createdAt: nightsAgo(2, -1),
@@ -188,7 +191,8 @@ export async function seedDemoData(): Promise<void> {
             allergens: ["gluten", "sesame"],
             isHalal: true,
             isVegetarian: true,
-            pickupNotes: "Side door, ask for Sr. Areeba Mallick",
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick.",
             status: "picked_up",
             isSample: true,
             createdAt: nightsAgo(3, -1),
@@ -208,7 +212,8 @@ export async function seedDemoData(): Promise<void> {
             allergens: ["gluten", "dairy"],
             isHalal: true,
             isVegetarian: false,
-            pickupNotes: "Side door, ask for Sr. Areeba Mallick",
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick.",
             status: "expired",
             isSample: true,
             createdAt: nightsAgo(4, -1),
@@ -228,7 +233,8 @@ export async function seedDemoData(): Promise<void> {
             allergens: [],
             isHalal: true,
             isVegetarian: true,
-            pickupNotes: "Side door, ask for Sr. Areeba Mallick",
+            pickupNotes:
+              "Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick.",
             status: "picked_up",
             isSample: true,
             createdAt: nightsAgo(5, -1),

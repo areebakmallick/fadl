@@ -26,6 +26,7 @@ interface ClaimSummary {
   id: number;
   receiverId: number;
   receiverName: string;
+  receiverType: string | null;
   receiverVerified: boolean;
   platesClaimed: number;
   pickupCode: string;
@@ -99,6 +100,7 @@ async function hydratePostsForHost(rows: FoodPostRow[]) {
       .select({
         claim: foodClaimsTable,
         receiverName: usersTable.organizationName,
+        receiverType: usersTable.receiverType,
         receiverVerified: usersTable.verified,
       })
       .from(foodClaimsTable)
@@ -127,6 +129,7 @@ async function hydratePostsForHost(rows: FoodPostRow[]) {
       id: r.claim.id,
       receiverId: r.claim.receiverId,
       receiverName: r.receiverName,
+      receiverType: r.receiverType ?? null,
       receiverVerified: r.receiverVerified,
       platesClaimed: r.claim.platesClaimed,
       pickupCode: r.claim.pickupCode,
@@ -160,6 +163,7 @@ async function hydratePostsForHost(rows: FoodPostRow[]) {
 }
 
 router.get("/posts/mine", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const user = await getSessionUser(req);
   if (!user) {
     res.status(401).json({ error: "Please sign in first." });
@@ -225,6 +229,7 @@ router.get("/posts/mine", async (req, res) => {
 });
 
 router.get("/posts/nearby", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const user = await getSessionUser(req);
   if (!user) {
     res.status(401).json({ error: "Please sign in first." });
