@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, ne } from "drizzle-orm";
 import {
   db,
   foodClaimsTable,
@@ -9,15 +9,22 @@ import {
   type FoodPostRow,
 } from "@workspace/db";
 import {
+  AdjustOpenTablePlatesBody,
+  AdjustOpenTablePlatesParams,
   CreateFoodPostBody,
   GetFoodPostParams,
   DeleteFoodPostParams,
+  OpenPostToCommunityParams,
   UpdateFoodPostStatusParams,
   UpdateFoodPostStatusBody,
   SkipOfferWaitParams,
 } from "@workspace/api-zod";
 import { getSessionUser } from "../lib/auth";
-import { processWaterfallTimers, runAutoOfferWaterfall } from "../lib/waterfall";
+import {
+  processWaterfallTimers,
+  recalculatePostStatus,
+  runAutoOfferWaterfall,
+} from "../lib/waterfall";
 import { haversineKm } from "../lib/geo";
 
 const router: IRouter = Router();
@@ -87,6 +94,7 @@ function serializePost(
       | "picked_up"
       | "expired",
     openToAllAt: row.openToAllAt ? row.openToAllAt.toISOString() : null,
+    openTableAt: row.openTableAt ? row.openTableAt.toISOString() : null,
     isSample: row.isSample,
     createdAt: row.createdAt.toISOString(),
     claims,
@@ -449,6 +457,174 @@ router.post("/posts", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Error creating food post");
     res.status(500).json({ error: "Failed to publish food post." });
+  }
+});
+
+router.get("/open-tables", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    await processWaterfallTimers();
+    const now = new Date();
+
+    const rows = await db
+      .select({
+        post: foodPostsTable,
+        host: usersTable,
+      })
+      .from(foodPostsTable)
+      .innerJoin(usersTable, eq(foodPostsTable.hostId, usersTable.id))
+      .where(
+        and(
+          isNotNull(foodPostsTable.openTableAt),
+          inArray(foodPostsTable.status, ["available", "partly_claimed"]),
+          gt(foodPostsTable.platesRemaining, 0),
+          gt(foodPostsTable.pickupDeadline, now),
+        ),
+      )
+      .orderBy(foodPostsTable.pickupDeadline);
+
+    const tables = rows.map(({ post, host }) => ({
+      id: post.id,
+      dishName: post.dishName,
+      eventType: post.eventType,
+      platesRemaining: post.platesRemaining,
+      totalPlates: post.totalPlates,
+      pickupDeadline: post.pickupDeadline.toISOString(),
+      cookedAt: post.cookedAt.toISOString(),
+      storageMethod: post.storageMethod,
+      allergens: post.allergens ?? [],
+      isHalal: post.isHalal,
+      isVegetarian: post.isVegetarian,
+      pickupNotes: post.pickupNotes ?? null,
+      photoDataUrl: post.photoDataUrl ?? null,
+      openTableAt: post.openTableAt!.toISOString(),
+      hostName: host.organizationName,
+      hostType: host.hostType ?? null,
+      hostAddress: host.address,
+      hostLatitude: host.latitude ?? null,
+      hostLongitude: host.longitude ?? null,
+    }));
+
+    res.json({ count: tables.length, tables });
+  } catch (err) {
+    req.log.error({ err }, "Error listing open tables");
+    res.status(500).json({ error: "Failed to load open tables." });
+  }
+});
+
+router.post("/posts/:id/open-table", async (req, res) => {
+  const user = await getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Please sign in first." });
+    return;
+  }
+
+  const parsed = OpenPostToCommunityParams.safeParse({ id: Number(req.params.id) });
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid post ID." });
+    return;
+  }
+
+  try {
+    const [existing] = await db
+      .select()
+      .from(foodPostsTable)
+      .where(
+        and(
+          eq(foodPostsTable.id, parsed.data.id),
+          eq(foodPostsTable.hostId, user.id),
+        ),
+      )
+      .limit(1);
+
+    if (!existing) {
+      res.status(404).json({ error: "Food post not found." });
+      return;
+    }
+
+    if (existing.platesRemaining <= 0) {
+      res.status(400).json({ error: "No unclaimed plates left to open." });
+      return;
+    }
+
+    const now = new Date();
+    const [updated] = await db
+      .update(foodPostsTable)
+      .set({
+        openTableAt: existing.openTableAt ?? now,
+        openToAllAt: existing.openToAllAt ?? now,
+      })
+      .where(eq(foodPostsTable.id, existing.id))
+      .returning();
+
+    const [hydrated] = await hydratePostsForHost([updated]);
+    res.json(hydrated);
+  } catch (err) {
+    req.log.error({ err }, "Error opening post to community");
+    res.status(500).json({ error: "Failed to open table to the community." });
+  }
+});
+
+router.post("/posts/:id/open-table-adjust", async (req, res) => {
+  const user = await getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Please sign in first." });
+    return;
+  }
+
+  const paramsParsed = AdjustOpenTablePlatesParams.safeParse({
+    id: Number(req.params.id),
+  });
+  const bodyParsed = AdjustOpenTablePlatesBody.safeParse(req.body);
+  if (!paramsParsed.success || !bodyParsed.success) {
+    res.status(400).json({ error: "Invalid adjustment." });
+    return;
+  }
+
+  try {
+    const [existing] = await db
+      .select()
+      .from(foodPostsTable)
+      .where(
+        and(
+          eq(foodPostsTable.id, paramsParsed.data.id),
+          eq(foodPostsTable.hostId, user.id),
+        ),
+      )
+      .limit(1);
+
+    if (!existing) {
+      res.status(404).json({ error: "Food post not found." });
+      return;
+    }
+
+    const addTaken = bodyParsed.data.allGone
+      ? existing.platesRemaining
+      : Math.min(
+          existing.platesRemaining,
+          Math.max(0, bodyParsed.data.decrement ?? 0),
+        );
+
+    await db
+      .update(foodPostsTable)
+      .set({
+        walkInPlatesTaken: (existing.walkInPlatesTaken ?? 0) + addTaken,
+      })
+      .where(eq(foodPostsTable.id, existing.id));
+
+    await recalculatePostStatus(existing.id);
+
+    const [fresh] = await db
+      .select()
+      .from(foodPostsTable)
+      .where(eq(foodPostsTable.id, existing.id))
+      .limit(1);
+
+    const [hydrated] = await hydratePostsForHost([fresh ?? existing]);
+    res.json(hydrated);
+  } catch (err) {
+    req.log.error({ err }, "Error adjusting open table plates");
+    res.status(500).json({ error: "Failed to update plates left." });
   }
 });
 

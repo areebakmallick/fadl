@@ -41,6 +41,8 @@ import type {
   LoginInput,
   NearbyPostsData,
   OkResponse,
+  OpenTableAdjustInput,
+  OpenTablesData,
   PostClaimSummary,
   ProfileUpdate,
   ReceiverClaim,
@@ -1299,6 +1301,252 @@ export const useUpdateFoodPostStatus = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getUpdateFoodPostStatusMutationOptions(options), queryClient);
+    }
+
+export const getListOpenTablesUrl = () => {
+
+
+
+
+  return `/api/open-tables`
+}
+
+/**
+ * @summary Public list of currently open community tables (no login required)
+ */
+export const listOpenTables = async ( options?: Parameters<typeof customFetch>[1]): Promise<OpenTablesData> => {
+
+  return customFetch<OpenTablesData>(getListOpenTablesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOpenTablesQueryKey = () => {
+    return [
+    `/api/open-tables`
+    ] as const;
+    }
+
+
+export const getListOpenTablesQueryOptions = <TData = Awaited<ReturnType<typeof listOpenTables>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOpenTables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOpenTablesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOpenTables>>> = ({ signal }) => listOpenTables({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOpenTables>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOpenTablesQueryResult = NonNullable<Awaited<ReturnType<typeof listOpenTables>>>
+export type ListOpenTablesQueryError = ErrorType<unknown>
+
+
+/** @summary Public list of currently open community tables (no login required) */
+export function useListOpenTables<TData = Awaited<ReturnType<typeof listOpenTables>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOpenTables>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOpenTables>>,
+          TError,
+          Awaited<ReturnType<typeof listOpenTables>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public list of currently open community tables (no login required) */
+export function useListOpenTables<TData = Awaited<ReturnType<typeof listOpenTables>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOpenTables>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOpenTables>>,
+          TError,
+          Awaited<ReturnType<typeof listOpenTables>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public list of currently open community tables (no login required) */
+export function useListOpenTables<TData = Awaited<ReturnType<typeof listOpenTables>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOpenTables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public list of currently open community tables (no login required) */
+export function useListOpenTables<TData = Awaited<ReturnType<typeof listOpenTables>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOpenTables>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOpenTablesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOpenPostToCommunityUrl = (id: number,) => {
+
+
+
+
+  return `/api/posts/${id}/open-table`
+}
+
+/**
+ * @summary Open a host's post with unclaimed plates to the public community open tables page
+ */
+export const openPostToCommunity = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<FoodPost> => {
+
+  return customFetch<FoodPost>(getOpenPostToCommunityUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOpenPostToCommunityMutationKey = () => ['openPostToCommunity'] as const;
+
+export const getOpenPostToCommunityMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openPostToCommunity>>, TError,OpenPostToCommunityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof openPostToCommunity>>, TError,OpenPostToCommunityMutationVariables, TContext> => {
+
+const mutationKey = getOpenPostToCommunityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof openPostToCommunity>>, OpenPostToCommunityMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  openPostToCommunity(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenPostToCommunityMutationResult = NonNullable<Awaited<ReturnType<typeof openPostToCommunity>>>
+
+    export type OpenPostToCommunityMutationError = ErrorType<ErrorResponse>
+    export type OpenPostToCommunityMutationVariables = {id: number}
+
+    /** @summary Open a host's post with unclaimed plates to the public community open tables page */
+export const useOpenPostToCommunity = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openPostToCommunity>>, TError,OpenPostToCommunityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof openPostToCommunity>>,
+        TError,
+        OpenPostToCommunityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOpenPostToCommunityMutationOptions(options), queryClient);
+    }
+
+export const getAdjustOpenTablePlatesUrl = (id: number,) => {
+
+
+
+
+  return `/api/posts/${id}/open-table-adjust`
+}
+
+/**
+ * @summary Host updates walk-in plates left (-1, -5, or All gone) on an open table
+ */
+export const adjustOpenTablePlates = async (id: number,
+    openTableAdjustInput: OpenTableAdjustInput, options?: Parameters<typeof customFetch>[1]): Promise<FoodPost> => {
+
+  return customFetch<FoodPost>(getAdjustOpenTablePlatesUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(openTableAdjustInput)
+  }
+);}
+
+
+
+
+
+export const getAdjustOpenTablePlatesMutationKey = () => ['adjustOpenTablePlates'] as const;
+
+export const getAdjustOpenTablePlatesMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustOpenTablePlates>>, TError,AdjustOpenTablePlatesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustOpenTablePlates>>, TError,AdjustOpenTablePlatesMutationVariables, TContext> => {
+
+const mutationKey = getAdjustOpenTablePlatesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustOpenTablePlates>>, AdjustOpenTablePlatesMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adjustOpenTablePlates(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustOpenTablePlatesMutationResult = NonNullable<Awaited<ReturnType<typeof adjustOpenTablePlates>>>
+    export type AdjustOpenTablePlatesMutationBody = BodyType<OpenTableAdjustInput>
+    export type AdjustOpenTablePlatesMutationError = ErrorType<ErrorResponse>
+    export type AdjustOpenTablePlatesMutationVariables = {id: number;data: BodyType<OpenTableAdjustInput>}
+
+    /** @summary Host updates walk-in plates left (-1, -5, or All gone) on an open table */
+export const useAdjustOpenTablePlates = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustOpenTablePlates>>, TError,AdjustOpenTablePlatesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof adjustOpenTablePlates>>,
+        TError,
+        AdjustOpenTablePlatesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdjustOpenTablePlatesMutationOptions(options), queryClient);
     }
 
 export const getSkipOfferWaitUrl = (id: number,) => {

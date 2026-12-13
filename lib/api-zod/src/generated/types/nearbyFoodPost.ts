@@ -35,6 +35,8 @@ export interface NearbyFoodPost {
   status: PostStatus;
   /** @nullable */
   openToAllAt: string | null;
+  /** @nullable */
+  openTableAt: string | null;
   isSample: boolean;
   createdAt: string;
   hostName: string;

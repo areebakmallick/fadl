@@ -177,21 +177,25 @@ export async function recalculatePostStatus(postId: number): Promise<void> {
     (sum, c) => sum + c.platesClaimed,
     0,
   );
-  const platesRemaining = Math.max(0, post.totalPlates - claimedPlates);
+  const walkInTaken = post.walkInPlatesTaken ?? 0;
+  const platesRemaining = Math.max(
+    0,
+    post.totalPlates - claimedPlates - walkInTaken,
+  );
   const now = Date.now();
 
   let status: string;
   if (
     platesRemaining === 0 &&
     activeClaims.length === 0 &&
-    pickedUpClaims.length > 0
+    (pickedUpClaims.length > 0 || walkInTaken > 0)
   ) {
     status = "picked_up";
   } else if (post.pickupDeadline.getTime() <= now) {
     status = "expired";
   } else if (platesRemaining === 0 && activeClaims.length > 0) {
     status = "fully_claimed";
-  } else if (claimedPlates > 0) {
+  } else if (claimedPlates > 0 || walkInTaken > 0) {
     status = "partly_claimed";
   } else {
     status = "available";

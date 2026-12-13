@@ -340,6 +340,75 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /open-tables:
+    get:
+      operationId: listOpenTables
+      tags: [posts]
+      summary: Public list of currently open community tables (no login required)
+      responses:
+        "200":
+          description: Currently open community tables
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenTablesData"
+
+  /posts/{id}/open-table:
+    post:
+      operationId: openPostToCommunity
+      tags: [posts]
+      summary: Open a host's post with unclaimed plates to the public community open tables page
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated food post now open as a community table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodPost"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/{id}/open-table-adjust:
+    post:
+      operationId: adjustOpenTablePlates
+      tags: [posts]
+      summary: Host updates walk-in plates left (-1, -5, or All gone) on an open table
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenTableAdjustInput"
+      responses:
+        "200":
+          description: Updated food post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodPost"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /posts/{id}/skip-wait:
     post:
       operationId: skipOfferWait
@@ -588,7 +657,15 @@ components:
 
     ReceiverType:
       type: string
-      enum: [shelter, student_association, food_bank, community_group]
+      enum:
+        - shelter
+        - womens_youth_shelter
+        - food_bank
+        - student_association
+        - newcomer_refugee_centre
+        - seniors_residence
+        - community_group
+        - masjid_outreach
 
     EventType:
       type: string
@@ -870,6 +947,7 @@ components:
         - photoDataUrl
         - status
         - openToAllAt
+        - openTableAt
         - isSample
         - createdAt
         - claims
@@ -915,6 +993,8 @@ components:
           $ref: "#/components/schemas/PostStatus"
         openToAllAt:
           type: ["string", "null"]
+        openTableAt:
+          type: ["string", "null"]
         isSample:
           type: boolean
         createdAt:
@@ -950,6 +1030,7 @@ components:
         - photoDataUrl
         - status
         - openToAllAt
+        - openTableAt
         - isSample
         - createdAt
         - hostName
@@ -1004,6 +1085,8 @@ components:
         status:
           $ref: "#/components/schemas/PostStatus"
         openToAllAt:
+          type: ["string", "null"]
+        openTableAt:
           type: ["string", "null"]
         isSample:
           type: boolean
@@ -1099,6 +1182,91 @@ components:
           $ref: "#/components/schemas/PostStatus"
         platesRemaining:
           type: ["integer", "null"]
+
+    OpenTableAdjustInput:
+      type: object
+      properties:
+        decrement:
+          type: ["integer", "null"]
+        allGone:
+          type: boolean
+
+    OpenTablePost:
+      type: object
+      required:
+        - id
+        - dishName
+        - eventType
+        - platesRemaining
+        - totalPlates
+        - pickupDeadline
+        - cookedAt
+        - storageMethod
+        - allergens
+        - isHalal
+        - isVegetarian
+        - pickupNotes
+        - photoDataUrl
+        - openTableAt
+        - hostName
+        - hostType
+        - hostAddress
+        - hostLatitude
+        - hostLongitude
+      properties:
+        id:
+          type: integer
+        dishName:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        platesRemaining:
+          type: integer
+        totalPlates:
+          type: integer
+        pickupDeadline:
+          type: string
+        cookedAt:
+          type: string
+        storageMethod:
+          $ref: "#/components/schemas/StorageMethod"
+        allergens:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenTag"
+        isHalal:
+          type: boolean
+        isVegetarian:
+          type: boolean
+        pickupNotes:
+          type: ["string", "null"]
+        photoDataUrl:
+          type: ["string", "null"]
+        openTableAt:
+          type: string
+        hostName:
+          type: string
+        hostType:
+          type: ["string", "null"]
+        hostAddress:
+          type: string
+        hostLatitude:
+          type: ["number", "null"]
+        hostLongitude:
+          type: ["number", "null"]
+
+    OpenTablesData:
+      type: object
+      required:
+        - count
+        - tables
+      properties:
+        count:
+          type: integer
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenTablePost"
 
     HostDashboardSummary:
       type: object

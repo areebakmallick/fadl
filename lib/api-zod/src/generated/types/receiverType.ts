@@ -11,7 +11,11 @@ export type ReceiverType = typeof ReceiverType[keyof typeof ReceiverType];
 
 export const ReceiverType = {
   shelter: 'shelter',
-  student_association: 'student_association',
+  womens_youth_shelter: 'womens_youth_shelter',
   food_bank: 'food_bank',
+  student_association: 'student_association',
+  newcomer_refugee_centre: 'newcomer_refugee_centre',
+  seniors_residence: 'seniors_residence',
   community_group: 'community_group',
+  masjid_outreach: 'masjid_outreach',
 } as const;

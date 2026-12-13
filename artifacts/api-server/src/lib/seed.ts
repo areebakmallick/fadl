@@ -1,4 +1,4 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, gt, isNotNull } from "drizzle-orm";
 import {
   db,
   usersTable,
@@ -322,6 +322,48 @@ export async function seedDemoData(): Promise<void> {
           vegetarianOnly: false,
         })
         .onConflictDoNothing({ target: standingClaimsTable.receiverId });
+
+      // Seed one currently open table from Campus MSA so /open-tables isn't empty in a demo
+      const now = new Date();
+      const existingOpenTable = await db
+        .select({ id: foodPostsTable.id })
+        .from(foodPostsTable)
+        .where(
+          and(
+            eq(foodPostsTable.hostId, msaId),
+            eq(foodPostsTable.dishName, "Vegetable Pasta"),
+            isNotNull(foodPostsTable.openTableAt),
+            gt(foodPostsTable.pickupDeadline, now),
+          ),
+        )
+        .limit(1);
+
+      if (existingOpenTable.length === 0) {
+        await db.insert(foodPostsTable).values({
+          hostId: msaId,
+          dishName: "Vegetable Pasta",
+          eventType: "community_dinner",
+          quantity: 12,
+          unit: "plates",
+          platesPerTray: null,
+          totalPlates: 12,
+          platesRemaining: 12,
+          cookedAt: new Date(now.getTime() - 60 * 60 * 1000),
+          pickupDeadline: new Date(now.getTime() + 2 * 60 * 60 * 1000),
+          storageMethod: "kept_hot",
+          allergens: ["gluten"],
+          isHalal: true,
+          isVegetarian: true,
+          pickupNotes:
+            "Student Centre north loading door — call Yusuf when pulling up.",
+          status: "available",
+          openToAllAt: now,
+          openTableAt: now,
+          walkInPlatesTaken: 0,
+          isSample: false,
+        });
+        logger.info("Seeded live open table for Campus MSA (Vegetable Pasta)");
+      }
     }
   } catch (err) {
     logger.error({ err }, "Failed seeding demo data");

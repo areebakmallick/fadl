@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
-import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck, LogOut } from "lucide-react";
-import { useDemoLogin, useLogoutAccount } from "@workspace/api-client-react";
+import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck, LogOut, Utensils } from "lucide-react";
+import { useDemoLogin, useListOpenTables, useLogoutAccount } from "@workspace/api-client-react";
 import type { DemoLoginInputDemoRole } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { Crescent, Stars } from "@/components/brand";
@@ -54,6 +54,10 @@ export default function Landing() {
   const logout = useLogoutAccount();
   const refresh = useRefreshSession();
   const { toast } = useToast();
+  const { data: openTables } = useListOpenTables({
+    query: { refetchInterval: 10000 },
+  });
+  const openCount = openTables?.count ?? 0;
   const dashboardHref = user ? (user.role === "receiver" ? "/find" : "/tonight") : "/";
 
   return (
@@ -109,7 +113,34 @@ export default function Landing() {
               <span className="font-display italic text-gold">Fadl</span> means both <em>surplus</em> and <em>bounty, grace</em> in Arabic. What's left over is still a gift.
             </p>
           </div>
-          <div className="mt-9 rise" style={{ animationDelay: ".2s" }}>
+          <div className="mt-8 rise" style={{ animationDelay: ".16s" }}>
+            <Link
+              href="/open-tables"
+              data-testid="link-open-tables"
+              className="tap flex min-h-[4.25rem] items-center justify-between gap-3 rounded-2xl bg-gold px-4 py-3 text-[hsl(222_55%_13%)] shadow-[0_12px_30px_-10px_hsl(40_80%_55%/.45)]"
+            >
+              <span className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy text-gold">
+                  <Utensils className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block font-semibold leading-tight">
+                    Open tables near you
+                  </span>
+                  <span
+                    data-testid="text-open-tables-count"
+                    className="block text-xs font-medium opacity-85"
+                  >
+                    {openCount === 0
+                      ? "Free community walk-in food · none open right now"
+                      : `${openCount} open ${openCount === 1 ? "table" : "tables"} now · free, no login`}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="h-5 w-5 shrink-0" />
+            </Link>
+          </div>
+          <div className="mt-7 rise" style={{ animationDelay: ".2s" }}>
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[hsl(40_60%_70%)]">One tap demo</p>
             <DemoButtons dark />
           </div>

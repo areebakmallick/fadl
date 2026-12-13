@@ -79,7 +79,14 @@ export const HOST_TYPE_LABELS: Record<string, string> = {
   event_venue: "Event venue", other: "Other",
 };
 export const RECEIVER_TYPE_LABELS: Record<string, string> = {
-  shelter: "Shelter", student_association: "Student association", food_bank: "Food bank", community_group: "Community group",
+  shelter: "Shelter",
+  womens_youth_shelter: "Women's / youth shelter",
+  food_bank: "Food bank",
+  student_association: "Student group / MSA",
+  newcomer_refugee_centre: "Newcomer or refugee centre",
+  seniors_residence: "Seniors' residence",
+  community_group: "Community group",
+  masjid_outreach: "Masjid outreach program",
 };
 export const STATUS_META: Record<PostStatus, { label: string; cls: string }> = {
   available: { label: "Available", cls: "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]" },

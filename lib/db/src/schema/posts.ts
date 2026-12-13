@@ -37,6 +37,8 @@ export const foodPostsTable = pgTable("food_posts", {
   safetyAuthorizedToDonate: boolean("safety_authorized_to_donate").notNull().default(true),
   status: text("status").notNull().default("available"), // "available" | "partly_claimed" | "fully_claimed" | "picked_up" | "expired"
   openToAllAt: timestamp("open_to_all_at", { withTimezone: true }),
+  openTableAt: timestamp("open_table_at", { withTimezone: true }),
+  walkInPlatesTaken: integer("walk_in_plates_taken").notNull().default(0),
   isSample: boolean("is_sample").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

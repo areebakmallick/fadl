@@ -244,6 +244,7 @@ export const ListMyHostPostsResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -289,6 +290,7 @@ export const ListMyHostPostsResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -348,6 +350,7 @@ export const ListNearbyPostsResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "hostName": zod.string(),
@@ -383,6 +386,7 @@ export const ListNearbyPostsResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "hostName": zod.string(),
@@ -452,6 +456,7 @@ export const CreateFoodPostResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -506,6 +511,7 @@ export const GetFoodPostResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -577,6 +583,151 @@ export const UpdateFoodPostStatusResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
+  "isSample": zod.boolean(),
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverType": zod.string().nullable(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
+})
+
+
+/**
+ * @summary Public list of currently open community tables (no login required)
+ */
+export const ListOpenTablesResponse = zod.object({
+  "count": zod.int(),
+  "tables": zod.array(zod.object({
+  "id": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "platesRemaining": zod.int(),
+  "totalPlates": zod.int(),
+  "pickupDeadline": zod.string(),
+  "cookedAt": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "allergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "isHalal": zod.boolean(),
+  "isVegetarian": zod.boolean(),
+  "pickupNotes": zod.string().nullable(),
+  "photoDataUrl": zod.string().nullable(),
+  "openTableAt": zod.string(),
+  "hostName": zod.string(),
+  "hostType": zod.string().nullable(),
+  "hostAddress": zod.string(),
+  "hostLatitude": zod.number().nullable(),
+  "hostLongitude": zod.number().nullable()
+}))
+})
+
+
+/**
+ * @summary Open a host's post with unclaimed plates to the public community open tables page
+ */
+export const OpenPostToCommunityParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const OpenPostToCommunityResponse = zod.object({
+  "id": zod.int(),
+  "hostId": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "quantity": zod.int(),
+  "unit": zod.enum(['plates', 'trays']),
+  "platesPerTray": zod.int().nullable(),
+  "totalPlates": zod.int(),
+  "platesRemaining": zod.int(),
+  "pickupDeadline": zod.string(),
+  "cookedAt": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "allergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "isHalal": zod.boolean(),
+  "isVegetarian": zod.boolean(),
+  "pickupNotes": zod.string().nullable(),
+  "photoDataUrl": zod.string().nullable(),
+  "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
+  "isSample": zod.boolean(),
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverType": zod.string().nullable(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
+})
+
+
+/**
+ * @summary Host updates walk-in plates left (-1, -5, or All gone) on an open table
+ */
+export const AdjustOpenTablePlatesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const AdjustOpenTablePlatesBody = zod.object({
+  "decrement": zod.int().nullish(),
+  "allGone": zod.boolean().optional()
+})
+
+export const AdjustOpenTablePlatesResponse = zod.object({
+  "id": zod.int(),
+  "hostId": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "quantity": zod.int(),
+  "unit": zod.enum(['plates', 'trays']),
+  "platesPerTray": zod.int().nullable(),
+  "totalPlates": zod.int(),
+  "platesRemaining": zod.int(),
+  "pickupDeadline": zod.string(),
+  "cookedAt": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "allergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "isHalal": zod.boolean(),
+  "isVegetarian": zod.boolean(),
+  "pickupNotes": zod.string().nullable(),
+  "photoDataUrl": zod.string().nullable(),
+  "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
+  "openTableAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({

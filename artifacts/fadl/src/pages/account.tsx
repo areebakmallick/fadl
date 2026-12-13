@@ -17,28 +17,28 @@ export default function Account() {
   const qc = useQueryClient();
   const [, nav] = useLocation();
   const { toast } = useToast();
-  const [f, setF] = useState({ organizationName: "", address: "", contactName: "", contactPhone: "", maxKm: "", notes: "" });
+  const [f, setF] = useState({ organizationName: "", receiverType: "shelter", address: "", contactName: "", contactPhone: "", maxKm: "", notes: "" });
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const init = useRef<number | null>(null);
 
   useEffect(() => {
     if (!user || init.current === user.id) return;
     init.current = user.id;
-    setF({ organizationName: user.organizationName, address: user.address, contactName: user.contactName, contactPhone: user.contactPhone, maxKm: user.maxTravelDistanceKm?.toString() ?? "", notes: user.savedPickupNotes ?? "" });
+    setF({ organizationName: user.organizationName, receiverType: user.receiverType ?? "shelter", address: user.address, contactName: user.contactName, contactPhone: user.contactPhone, maxKm: user.maxTravelDistanceKm?.toString() ?? "", notes: user.savedPickupNotes ?? "" });
     if (user.latitude != null && user.longitude != null) setCoords({ lat: user.latitude, lng: user.longitude });
   }, [user]);
 
   if (!user) return null;
   const isHost = user.role !== "receiver";
   const isRecv = user.role !== "host";
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     upd.mutate({ data: {
       organizationName: f.organizationName, address: f.address, contactName: f.contactName, contactPhone: f.contactPhone,
       latitude: coords?.lat ?? null, longitude: coords?.lng ?? null,
-      ...(isRecv ? { maxTravelDistanceKm: Number(f.maxKm) || null } : {}),
+      ...(isRecv ? { receiverType: f.receiverType, maxTravelDistanceKm: Number(f.maxKm) || null } : {}),
       ...(isHost ? { savedPickupNotes: f.notes.trim() || null } : {}),
     } }, {
       onSuccess: async () => { await refresh(); toast({ title: "Profile saved" }); },
@@ -56,13 +56,36 @@ export default function Account() {
           {user.verified && isRecv && <VerifiedBadge />}
         </div>
         <h1 data-testid="text-account-org" className="font-display mt-4 text-2xl font-semibold">{user.organizationName}</h1>
-        <p className="text-sm text-[hsl(40_25%_78%)]">
-          {[user.hostType && HOST_TYPE_LABELS[user.hostType], user.receiverType && RECEIVER_TYPE_LABELS[user.receiverType]].filter(Boolean).join(" · ")} · {user.email}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          {user.hostType && (
+            <span className="rounded-full bg-[hsl(222_45%_24%)] px-2.5 py-1 font-medium text-[hsl(40_35%_88%)]">
+              {HOST_TYPE_LABELS[user.hostType] ?? user.hostType}
+            </span>
+          )}
+          {user.receiverType && (
+            <span
+              data-testid="badge-receiver-type"
+              className="rounded-full bg-[hsl(40_80%_55%/.2)] px-2.5 py-1 font-semibold text-gold"
+            >
+              {RECEIVER_TYPE_LABELS[user.receiverType] ?? user.receiverType}
+            </span>
+          )}
+          <span className="text-[hsl(40_25%_75%)]">{user.email}</span>
+        </div>
       </section>
 
       <form onSubmit={save} className="card-warm space-y-5 p-4">
         <label className="block"><Label>Organization name</Label><input data-testid="input-org" className="field" value={f.organizationName} onChange={set("organizationName")} /></label>
+        {isRecv && (
+          <label className="block">
+            <Label>Receiver type</Label>
+            <select data-testid="select-account-receiver-type" className="field" value={f.receiverType} onChange={set("receiverType")}>
+              {Object.entries(RECEIVER_TYPE_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div><Label>Address</Label><AddressField address={f.address} onAddress={(v) => setF((p) => ({ ...p, address: v }))} coords={coords} onCoords={setCoords} /></div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><Label>Contact name</Label><input data-testid="input-contact-name" className="field" value={f.contactName} onChange={set("contactName")} /></label>

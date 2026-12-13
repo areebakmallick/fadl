@@ -19,6 +19,8 @@ import {
   KeyRound,
   AlertTriangle,
   ThumbsUp,
+  Heart,
+  ExternalLink,
 } from "lucide-react";
 import {
   useListMyHostPosts,
@@ -26,6 +28,8 @@ import {
   useDeleteFoodPost,
   useSkipOfferWait,
   useConfirmClaimPickup,
+  useOpenPostToCommunity,
+  useAdjustOpenTablePlates,
   getListMyHostPostsQueryKey,
 } from "@workspace/api-client-react";
 import type {
@@ -260,6 +264,8 @@ function TonightCard({
   const upd = useUpdateFoodPostStatus();
   const del = useDeleteFoodPost();
   const skipWait = useSkipOfferWait();
+  const openCommunity = useOpenPostToCommunity();
+  const adjustTable = useAdjustOpenTablePlates();
 
   const done = () =>
     qc.invalidateQueries({ queryKey: getListMyHostPostsQueryKey() });
@@ -304,6 +310,14 @@ function TonightCard({
     0,
   );
 
+  const isActiveWithPlates =
+    p.platesRemaining > 0 &&
+    (p.status === "available" || p.status === "partly_claimed") &&
+    new Date(p.pickupDeadline).getTime() > now;
+  const isOpenTable = Boolean(p.openTableAt) && isActiveWithPlates;
+  const msToDeadline = new Date(p.pickupDeadline).getTime() - now;
+  const inLast20Min = msToDeadline > 0 && msToDeadline <= 20 * 60 * 1000;
+
   return (
     <article
       data-testid={`card-post-${p.id}`}
@@ -327,7 +341,18 @@ function TonightCard({
               {p.dishName}
             </h3>
           </div>
-          <StatusBadge status={p.status} />
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <StatusBadge status={p.status} />
+            {isOpenTable && (
+              <span
+                data-testid={`badge-open-table-${p.id}`}
+                className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-bold text-[hsl(222_55%_13%)]"
+              >
+                <Heart className="h-3 w-3" />
+                Open table
+              </span>
+            )}
+          </div>
         </div>
 
         <div>
@@ -417,11 +442,163 @@ function TonightCard({
         )}
 
         {p.openToAllAt &&
+          !isOpenTable &&
           (p.status === "available" || p.status === "partly_claimed") && (
             <p className="text-xs font-medium text-[hsl(158_45%_28%)]">
               Open to all nearby receivers
             </p>
           )}
+
+        {isActiveWithPlates && !p.openTableAt && (
+          <div className="rounded-2xl border border-border bg-muted/50 p-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">
+                Community open table
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {inLast20Min
+                  ? "Last 20 min — let neighbors walk in for unclaimed plates."
+                  : "Available in the last 20 min, or open early for demos."}
+              </p>
+            </div>
+            {inLast20Min ? (
+              <button
+                type="button"
+                data-testid={`button-open-community-${p.id}`}
+                disabled={openCommunity.isPending}
+                onClick={() =>
+                  openCommunity.mutate(
+                    { id: p.id },
+                    {
+                      onSuccess: () => {
+                        done();
+                        toast({
+                          title: "Open table is live",
+                          description: "Unclaimed plates now appear on /open-tables.",
+                        });
+                      },
+                      onError: (e) =>
+                        toast({
+                          title: "Could not open table",
+                          description: errMsg(e),
+                          variant: "destructive",
+                        }),
+                    },
+                  )
+                }
+                className="tap shrink-0 rounded-xl bg-gold px-3 py-2 text-xs font-bold text-[hsl(222_55%_13%)] disabled:opacity-50"
+              >
+                Open to the community
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid={`button-open-demo-${p.id}`}
+                disabled={openCommunity.isPending}
+                onClick={() =>
+                  openCommunity.mutate(
+                    { id: p.id },
+                    {
+                      onSuccess: () => {
+                        done();
+                        toast({
+                          title: "Open table is live",
+                          description: "Unclaimed plates now appear on /open-tables.",
+                        });
+                      },
+                      onError: (e) =>
+                        toast({
+                          title: "Could not open table",
+                          description: errMsg(e),
+                          variant: "destructive",
+                        }),
+                    },
+                  )
+                }
+                className="tap shrink-0 text-xs font-semibold text-[hsl(36_75%_38%)] underline underline-offset-4 disabled:opacity-50"
+              >
+                Open now (demo)
+              </button>
+            )}
+          </div>
+        )}
+
+        {isOpenTable && (
+          <div
+            data-testid={`open-table-controls-${p.id}`}
+            className="rounded-2xl border border-[hsl(40_70%_70%)] bg-[hsl(42_85%_94%)] p-3.5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[hsl(222_55%_14%)]">
+                <Heart className="h-3.5 w-3.5 text-[hsl(36_75%_40%)]" />
+                Live on Open tables
+              </span>
+              <Link
+                href="/open-tables"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[hsl(222_55%_22%)] underline underline-offset-4"
+              >
+                View public page
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+            <p className="text-xs text-[hsl(222_30%_32%)]">
+              Update walk-in plates left (organizations can still claim remaining
+              plates):
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-testid={`button-open-minus-1-${p.id}`}
+                disabled={adjustTable.isPending}
+                onClick={() =>
+                  adjustTable.mutate(
+                    { id: p.id, data: { decrement: 1 } },
+                    { onSuccess: () => done() },
+                  )
+                }
+                className="tap min-h-10 rounded-xl bg-[hsl(40_45%_98%)] border border-input font-num text-sm font-bold text-foreground disabled:opacity-50"
+              >
+                –1
+              </button>
+              <button
+                type="button"
+                data-testid={`button-open-minus-5-${p.id}`}
+                disabled={adjustTable.isPending}
+                onClick={() =>
+                  adjustTable.mutate(
+                    { id: p.id, data: { decrement: 5 } },
+                    { onSuccess: () => done() },
+                  )
+                }
+                className="tap min-h-10 rounded-xl bg-[hsl(40_45%_98%)] border border-input font-num text-sm font-bold text-foreground disabled:opacity-50"
+              >
+                –5
+              </button>
+              <button
+                type="button"
+                data-testid={`button-open-all-gone-${p.id}`}
+                disabled={adjustTable.isPending}
+                onClick={() =>
+                  adjustTable.mutate(
+                    { id: p.id, data: { allGone: true } },
+                    {
+                      onSuccess: () => {
+                        done();
+                        toast({
+                          title: "Marked all gone",
+                          description: "Removed from the public open tables page.",
+                        });
+                      },
+                    },
+                  )
+                }
+                className="tap min-h-10 rounded-xl bg-navy text-xs font-semibold text-gold disabled:opacity-50"
+              >
+                All gone
+              </button>
+            </div>
+          </div>
+        )}
 
         {p.claims.length > 0 && (
           <div

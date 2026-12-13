@@ -40,6 +40,7 @@ import { Countdown, StatusBadge, VerifiedBadge } from "@/components/brand";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
+  RECEIVER_TYPE_LABELS,
   STORAGE_LABELS,
   errMsg,
   fmtTime,
@@ -1012,9 +1013,15 @@ export default function Find() {
       <div className="flex items-start justify-between gap-3 rise">
         <div>
           <h1 className="font-display text-3xl font-semibold">Food near you</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {user?.organizationName} · updates live every 5s
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>{user?.organizationName}</span>
+            {user?.receiverType && (
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                {RECEIVER_TYPE_LABELS[user.receiverType] ?? user.receiverType}
+              </span>
+            )}
+            <span>· live</span>
+          </div>
         </div>
         {(data?.receiverVerified || user?.verified) && <VerifiedBadge />}
       </div>

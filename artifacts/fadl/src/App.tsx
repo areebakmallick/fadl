@@ -15,6 +15,7 @@ import Tonight from '@/pages/tonight';
 import PostFood from '@/pages/post';
 import Find from '@/pages/find';
 import Account from '@/pages/account';
+import OpenTables from '@/pages/open-tables';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } });
 
@@ -27,6 +28,14 @@ function Router() {
   const [loc] = useLocation();
   if (isLoading) return <Splash />;
   const home = user ? (user.role === 'receiver' ? '/find' : '/tonight') : '/';
+
+  if (loc === '/open-tables') {
+    return (
+      <RoutedErrorBoundary>
+        <OpenTables />
+      </RoutedErrorBoundary>
+    );
+  }
 
   if (!user) {
     return (

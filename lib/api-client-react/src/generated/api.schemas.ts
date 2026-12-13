@@ -42,9 +42,13 @@ export type ReceiverType = typeof ReceiverType[keyof typeof ReceiverType];
 
 export const ReceiverType = {
   shelter: 'shelter',
-  student_association: 'student_association',
+  womens_youth_shelter: 'womens_youth_shelter',
   food_bank: 'food_bank',
+  student_association: 'student_association',
+  newcomer_refugee_centre: 'newcomer_refugee_centre',
+  seniors_residence: 'seniors_residence',
   community_group: 'community_group',
+  masjid_outreach: 'masjid_outreach',
 } as const;
 
 export type EventType = typeof EventType[keyof typeof EventType];
@@ -274,6 +278,8 @@ export interface FoodPost {
   status: PostStatus;
   /** @nullable */
   openToAllAt: string | null;
+  /** @nullable */
+  openTableAt: string | null;
   isSample: boolean;
   createdAt: string;
   claims: PostClaimSummary[];
@@ -304,6 +310,8 @@ export interface NearbyFoodPost {
   status: PostStatus;
   /** @nullable */
   openToAllAt: string | null;
+  /** @nullable */
+  openTableAt: string | null;
   isSample: boolean;
   createdAt: string;
   hostName: string;
@@ -356,6 +364,44 @@ export interface FoodPostStatusUpdate {
   status: PostStatus;
   /** @nullable */
   platesRemaining?: number | null;
+}
+
+export interface OpenTableAdjustInput {
+  /** @nullable */
+  decrement?: number | null;
+  allGone?: boolean;
+}
+
+export interface OpenTablePost {
+  id: number;
+  dishName: string;
+  eventType: EventType;
+  platesRemaining: number;
+  totalPlates: number;
+  pickupDeadline: string;
+  cookedAt: string;
+  storageMethod: StorageMethod;
+  allergens: AllergenTag[];
+  isHalal: boolean;
+  isVegetarian: boolean;
+  /** @nullable */
+  pickupNotes: string | null;
+  /** @nullable */
+  photoDataUrl: string | null;
+  openTableAt: string;
+  hostName: string;
+  /** @nullable */
+  hostType: string | null;
+  hostAddress: string;
+  /** @nullable */
+  hostLatitude: number | null;
+  /** @nullable */
+  hostLongitude: number | null;
+}
+
+export interface OpenTablesData {
+  count: number;
+  tables: OpenTablePost[];
 }
 
 export interface HostDashboardSummary {
