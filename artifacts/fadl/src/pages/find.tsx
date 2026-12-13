@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   Bell,
   Check,
   Clock,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
+  ThumbsUp,
   Ticket,
   UtensilsCrossed,
   X,
@@ -24,6 +26,7 @@ import {
   useGetMyStandingClaim,
   useListMyClaims,
   useListNearbyPosts,
+  useRateClaimPickup,
   useUpsertStandingClaim,
   getGetMyStandingClaimQueryKey,
   getListMyClaimsQueryKey,
@@ -724,11 +727,43 @@ function FoodCard({
 }
 
 function PickupCard({ c }: { c: ReceiverClaim }) {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const rateMut = useRateClaimPickup();
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [issueNote, setIssueNote] = useState("");
+
   const dirUrl = mapsDirectionsUrl(
     c.hostAddress,
     c.hostLatitude,
     c.hostLongitude,
   );
+
+  function submitRating(rating: "good" | "issue", note?: string) {
+    rateMut.mutate(
+      { id: c.id, data: { rating, note: note?.trim() || null } },
+      {
+        onSuccess: () => {
+          setIssueOpen(false);
+          setIssueNote("");
+          qc.invalidateQueries({ queryKey: getListMyClaimsQueryKey() });
+          toast({
+            title:
+              rating === "good"
+                ? "Thanks for the feedback"
+                : "Issue shared privately with the host",
+          });
+        },
+        onError: (e) =>
+          toast({
+            title: "Could not save feedback",
+            description: errMsg(e),
+            variant: "destructive",
+          }),
+      },
+    );
+  }
+
   return (
     <article
       data-testid={`card-pickup-${c.id}`}
@@ -746,23 +781,129 @@ function PickupCard({ c }: { c: ReceiverClaim }) {
             {c.platesClaimed} plates claimed · {fmtTime(c.claimedAt)}
           </p>
         </div>
-        <div className="rounded-2xl bg-navy px-3.5 py-2 text-center text-[hsl(40_45%_95%)] shrink-0">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[hsl(40_60%_70%)]">
-            Pickup code
-          </span>
-          <span
-            data-testid={`text-pickup-code-${c.id}`}
-            className="font-num text-2xl font-bold tracking-widest text-gold"
+
+        {c.status === "picked_up" ? (
+          <div
+            data-testid={`badge-picked-up-${c.id}`}
+            className="rounded-2xl bg-[hsl(158_40%_90%)] px-3.5 py-2 text-center text-[hsl(158_45%_24%)] shrink-0"
           >
-            {c.pickupCode}
-          </span>
-        </div>
+            <span className="inline-flex items-center gap-1 text-xs font-bold">
+              <Check className="h-4 w-4" />
+              Picked up
+            </span>
+            {c.pickedUpAt && (
+              <span className="block text-[11px] font-medium">
+                {fmtTime(c.pickedUpAt)}
+              </span>
+            )}
+          </div>
+        ) : c.status === "released" ? (
+          <div
+            data-testid={`badge-released-${c.id}`}
+            className="rounded-2xl bg-[hsl(4_50%_92%)] px-3.5 py-2 text-center text-[hsl(4_60%_38%)] shrink-0"
+          >
+            <span className="text-xs font-bold">Released</span>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-navy px-3.5 py-2 text-center text-[hsl(40_45%_95%)] shrink-0">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[hsl(40_60%_70%)]">
+              Pickup code
+            </span>
+            <span
+              data-testid={`text-pickup-code-${c.id}`}
+              className="font-num text-2xl font-bold tracking-widest text-gold"
+            >
+              {c.pickupCode}
+            </span>
+          </div>
+        )}
       </div>
 
-      <Countdown
-        deadline={c.pickupDeadline}
-        testId={`countdown-pickup-${c.id}`}
-      />
+      {c.status === "claimed" && (
+        <Countdown
+          deadline={c.pickupDeadline}
+          testId={`countdown-pickup-${c.id}`}
+        />
+      )}
+
+      {c.status === "released" && (
+        <p className="rounded-xl bg-[hsl(4_50%_95%)] px-3 py-2 text-xs text-[hsl(4_60%_36%)]">
+          This claim was not collected before the deadline and its plates were
+          released.
+        </p>
+      )}
+
+      {c.status === "picked_up" && (
+        <div className="rounded-2xl border border-border bg-[hsl(40_45%_98%)] p-3.5 space-y-2.5">
+          {c.rating ? (
+            <div className="text-xs font-medium">
+              {c.rating === "good" ? (
+                <p className="inline-flex items-center gap-1.5 text-[hsl(158_45%_28%)]">
+                  <ThumbsUp className="h-4 w-4" />
+                  Rated: Food was good
+                </p>
+              ) : (
+                <div className="text-[hsl(4_60%_36%)]">
+                  <p className="inline-flex items-center gap-1.5 font-semibold">
+                    <AlertTriangle className="h-4 w-4" />
+                    Issue reported privately to {c.hostName}
+                  </p>
+                  {c.ratingNote && <p className="mt-1">{c.ratingNote}</p>}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="text-xs font-semibold text-muted-foreground">
+                How was the food?
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid={`button-rate-good-${c.id}`}
+                  disabled={rateMut.isPending}
+                  onClick={() => submitRating("good")}
+                  className="tap flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[hsl(158_40%_90%)] px-3 text-xs font-semibold text-[hsl(158_45%_24%)]"
+                >
+                  <ThumbsUp className="h-4 w-4" />
+                  Food was good
+                </button>
+                <button
+                  type="button"
+                  data-testid={`button-rate-issue-${c.id}`}
+                  disabled={rateMut.isPending}
+                  onClick={() => setIssueOpen((v) => !v)}
+                  className="tap flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[hsl(4_50%_80%)] px-3 text-xs font-semibold text-[hsl(4_55%_40%)]"
+                >
+                  <AlertTriangle className="h-4 w-4" />
+                  There was an issue
+                </button>
+              </div>
+              {issueOpen && (
+                <div className="space-y-2 pt-1">
+                  <textarea
+                    rows={2}
+                    placeholder="Optional note (visible only to the host)"
+                    value={issueNote}
+                    onChange={(e) => setIssueNote(e.target.value)}
+                    data-testid={`input-issue-note-${c.id}`}
+                    className="w-full rounded-xl border border-input bg-background p-2.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    data-testid={`button-submit-issue-${c.id}`}
+                    disabled={rateMut.isPending}
+                    onClick={() => submitRating("issue", issueNote)}
+                    className="tap btn-navy w-full min-h-10 text-xs"
+                  >
+                    Send issue to host
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="rounded-2xl bg-muted/70 p-3.5 text-sm space-y-2">
         <p className="flex items-start gap-1.5 font-medium">
@@ -779,26 +920,28 @@ function PickupCard({ c }: { c: ReceiverClaim }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <a
-          href={dirUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid={`link-directions-${c.id}`}
-          className="tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-gold text-sm font-semibold text-[hsl(222_55%_13%)]"
-        >
-          <ExternalLink className="h-4 w-4" />
-          Get directions
-        </a>
-        <a
-          href={`tel:${c.hostContactPhone}`}
-          data-testid={`link-call-claim-${c.id}`}
-          className="tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-navy text-sm font-semibold text-[hsl(40_45%_95%)]"
-        >
-          <Phone className="h-4 w-4" />
-          Call host
-        </a>
-      </div>
+      {c.status === "claimed" && (
+        <div className="grid grid-cols-2 gap-2.5">
+          <a
+            href={dirUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid={`link-directions-${c.id}`}
+            className="tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-gold text-sm font-semibold text-[hsl(222_55%_13%)]"
+          >
+            <ExternalLink className="h-4 w-4" />
+            Get directions
+          </a>
+          <a
+            href={`tel:${c.hostContactPhone}`}
+            data-testid={`link-call-claim-${c.id}`}
+            className="tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-navy text-sm font-semibold text-[hsl(40_45%_95%)]"
+          >
+            <Phone className="h-4 w-4" />
+            Call host
+          </a>
+        </div>
+      )}
     </article>
   );
 }

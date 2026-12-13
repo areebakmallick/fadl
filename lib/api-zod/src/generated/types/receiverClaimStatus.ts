@@ -12,5 +12,6 @@ export type ReceiverClaimStatus = typeof ReceiverClaimStatus[keyof typeof Receiv
 export const ReceiverClaimStatus = {
   claimed: 'claimed',
   picked_up: 'picked_up',
+  released: 'released',
   cancelled: 'cancelled',
 } as const;

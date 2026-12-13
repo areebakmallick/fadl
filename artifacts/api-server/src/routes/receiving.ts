@@ -13,12 +13,16 @@ import {
 import {
   ClaimFoodPostBody,
   ClaimFoodPostParams,
+  ConfirmClaimPickupBody,
+  ConfirmClaimPickupParams,
   DeclineOfferParams,
+  RateClaimPickupBody,
+  RateClaimPickupParams,
   UpsertStandingClaimBody,
 } from "@workspace/api-zod";
 import { getSessionUser } from "../lib/auth";
 import { haversineKm } from "../lib/geo";
-import { processWaterfallTimers } from "../lib/waterfall";
+import { processWaterfallTimers, recalculatePostStatus } from "../lib/waterfall";
 
 const router: IRouter = Router();
 
@@ -298,7 +302,6 @@ router.post("/posts/:id/claim", async (req, res) => {
     }
 
     const newRemaining = post.platesRemaining - platesClaimed;
-    const newStatus = newRemaining === 0 ? "fully_claimed" : "partly_claimed";
 
     // Check if any other pending offers remain; if not and plates remain, open to all
     const remainingPending = await db
@@ -315,14 +318,14 @@ router.post("/posts/:id/claim", async (req, res) => {
     const openToAllAt =
       post.openToAllAt ?? (newRemaining > 0 && remainingPending.length === 0 ? new Date() : null);
 
-    await db
-      .update(foodPostsTable)
-      .set({
-        platesRemaining: newRemaining,
-        status: newStatus,
-        openToAllAt,
-      })
-      .where(eq(foodPostsTable.id, post.id));
+    if (openToAllAt && !post.openToAllAt) {
+      await db
+        .update(foodPostsTable)
+        .set({ openToAllAt })
+        .where(eq(foodPostsTable.id, post.id));
+    }
+
+    await recalculatePostStatus(post.id);
 
     let distanceKm: number | null = null;
     if (
@@ -349,6 +352,9 @@ router.post("/posts/:id/claim", async (req, res) => {
       pickupCode: claim.pickupCode,
       status: claim.status,
       claimedAt: claim.claimedAt.toISOString(),
+      pickedUpAt: claim.pickedUpAt ? claim.pickedUpAt.toISOString() : null,
+      rating: claim.rating ?? null,
+      ratingNote: claim.ratingNote ?? null,
       pickupDeadline: post.pickupDeadline.toISOString(),
       storageMethod: post.storageMethod,
       hostName: host.organizationName,
@@ -415,6 +421,9 @@ router.get("/claims/mine", async (req, res) => {
         pickupCode: claim.pickupCode,
         status: claim.status,
         claimedAt: claim.claimedAt.toISOString(),
+        pickedUpAt: claim.pickedUpAt ? claim.pickedUpAt.toISOString() : null,
+        rating: claim.rating ?? null,
+        ratingNote: claim.ratingNote ?? null,
         pickupDeadline: post.pickupDeadline.toISOString(),
         storageMethod: post.storageMethod,
         hostName: host.organizationName,
@@ -432,6 +441,187 @@ router.get("/claims/mine", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Error listing receiver claims");
     res.status(500).json({ error: "Failed to load your pickups." });
+  }
+});
+
+router.post("/claims/:id/confirm-pickup", async (req, res) => {
+  const user = await getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Please sign in first." });
+    return;
+  }
+
+  const paramsParsed = ConfirmClaimPickupParams.safeParse({
+    id: Number(req.params.id),
+  });
+  const bodyParsed = ConfirmClaimPickupBody.safeParse(req.body);
+  if (!paramsParsed.success || !bodyParsed.success) {
+    res.status(400).json({ error: "Please enter the 4-digit pickup code." });
+    return;
+  }
+
+  try {
+    const rows = await db
+      .select({
+        claim: foodClaimsTable,
+        post: foodPostsTable,
+        receiver: usersTable,
+      })
+      .from(foodClaimsTable)
+      .innerJoin(foodPostsTable, eq(foodClaimsTable.postId, foodPostsTable.id))
+      .innerJoin(usersTable, eq(foodClaimsTable.receiverId, usersTable.id))
+      .where(eq(foodClaimsTable.id, paramsParsed.data.id))
+      .limit(1);
+
+    if (!rows[0] || rows[0].post.hostId !== user.id) {
+      res.status(404).json({ error: "Claim not found." });
+      return;
+    }
+
+    const { claim, post, receiver } = rows[0];
+
+    if (claim.status === "picked_up") {
+      res.status(400).json({ error: "This pickup has already been confirmed." });
+      return;
+    }
+    if (claim.status !== "claimed") {
+      res.status(400).json({ error: "This claim is no longer active." });
+      return;
+    }
+
+    if (bodyParsed.data.pickupCode.trim() !== claim.pickupCode) {
+      res.status(400).json({
+        error: "That 4-digit code doesn't match. Ask the driver to check My pickups.",
+      });
+      return;
+    }
+
+    const now = new Date();
+    const [updated] = await db
+      .update(foodClaimsTable)
+      .set({ status: "picked_up", pickedUpAt: now })
+      .where(eq(foodClaimsTable.id, claim.id))
+      .returning();
+
+    await recalculatePostStatus(post.id);
+
+    res.json({
+      id: updated.id,
+      receiverId: updated.receiverId,
+      receiverName: receiver.organizationName,
+      receiverType: receiver.receiverType ?? null,
+      receiverVerified: receiver.verified,
+      platesClaimed: updated.platesClaimed,
+      pickupCode: updated.pickupCode,
+      status: updated.status,
+      claimedAt: updated.claimedAt.toISOString(),
+      pickedUpAt: updated.pickedUpAt ? updated.pickedUpAt.toISOString() : null,
+      rating: updated.rating ?? null,
+      ratingNote: updated.ratingNote ?? null,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error confirming claim pickup");
+    res.status(500).json({ error: "Failed to confirm pickup." });
+  }
+});
+
+router.post("/claims/:id/rate", async (req, res) => {
+  const user = await getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Please sign in first." });
+    return;
+  }
+
+  const paramsParsed = RateClaimPickupParams.safeParse({
+    id: Number(req.params.id),
+  });
+  const bodyParsed = RateClaimPickupBody.safeParse(req.body);
+  if (!paramsParsed.success || !bodyParsed.success) {
+    res.status(400).json({ error: "Please select a rating." });
+    return;
+  }
+
+  try {
+    const rows = await db
+      .select({
+        claim: foodClaimsTable,
+        post: foodPostsTable,
+        host: usersTable,
+      })
+      .from(foodClaimsTable)
+      .innerJoin(foodPostsTable, eq(foodClaimsTable.postId, foodPostsTable.id))
+      .innerJoin(usersTable, eq(foodPostsTable.hostId, usersTable.id))
+      .where(
+        and(
+          eq(foodClaimsTable.id, paramsParsed.data.id),
+          eq(foodClaimsTable.receiverId, user.id),
+        ),
+      )
+      .limit(1);
+
+    if (!rows[0]) {
+      res.status(404).json({ error: "Claim not found." });
+      return;
+    }
+
+    const { claim, post, host } = rows[0];
+    if (claim.status !== "picked_up") {
+      res.status(400).json({ error: "You can rate a pickup once it is confirmed." });
+      return;
+    }
+
+    const [updated] = await db
+      .update(foodClaimsTable)
+      .set({
+        rating: bodyParsed.data.rating,
+        ratingNote: bodyParsed.data.note?.trim() || null,
+        ratedAt: new Date(),
+      })
+      .where(eq(foodClaimsTable.id, claim.id))
+      .returning();
+
+    let distanceKm: number | null = null;
+    if (
+      user.latitude !== null &&
+      user.longitude !== null &&
+      host.latitude !== null &&
+      host.longitude !== null
+    ) {
+      distanceKm = haversineKm(
+        user.latitude,
+        user.longitude,
+        host.latitude,
+        host.longitude,
+      );
+    }
+
+    res.json({
+      id: updated.id,
+      postId: post.id,
+      dishName: post.dishName,
+      eventType: post.eventType,
+      photoDataUrl: post.photoDataUrl ?? null,
+      platesClaimed: updated.platesClaimed,
+      pickupCode: updated.pickupCode,
+      status: updated.status,
+      claimedAt: updated.claimedAt.toISOString(),
+      pickedUpAt: updated.pickedUpAt ? updated.pickedUpAt.toISOString() : null,
+      rating: updated.rating ?? null,
+      ratingNote: updated.ratingNote ?? null,
+      pickupDeadline: post.pickupDeadline.toISOString(),
+      storageMethod: post.storageMethod,
+      hostName: host.organizationName,
+      hostAddress: host.address,
+      hostContactName: host.contactName,
+      hostContactPhone: host.contactPhone,
+      hostLatitude: host.latitude ?? null,
+      hostLongitude: host.longitude ?? null,
+      pickupNotes: post.pickupNotes ?? null,
+      distanceKm,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error rating pickup");
+    res.status(500).json({ error: "Failed to save feedback." });
   }
 });
 

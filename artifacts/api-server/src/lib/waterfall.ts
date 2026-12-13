@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, lte, ne } from "drizzle-orm";
 import {
   db,
+  foodClaimsTable,
   foodOffersTable,
   foodPostsTable,
   standingClaimsTable,
@@ -156,17 +157,121 @@ export async function runAutoOfferWaterfall(
   return offersToInsert.length;
 }
 
+export async function recalculatePostStatus(postId: number): Promise<void> {
+  const [post] = await db
+    .select()
+    .from(foodPostsTable)
+    .where(eq(foodPostsTable.id, postId))
+    .limit(1);
+
+  if (!post) return;
+
+  const claims = await db
+    .select()
+    .from(foodClaimsTable)
+    .where(eq(foodClaimsTable.postId, postId));
+
+  const activeClaims = claims.filter((c) => c.status === "claimed");
+  const pickedUpClaims = claims.filter((c) => c.status === "picked_up");
+  const claimedPlates = [...activeClaims, ...pickedUpClaims].reduce(
+    (sum, c) => sum + c.platesClaimed,
+    0,
+  );
+  const platesRemaining = Math.max(0, post.totalPlates - claimedPlates);
+  const now = Date.now();
+
+  let status: string;
+  if (
+    platesRemaining === 0 &&
+    activeClaims.length === 0 &&
+    pickedUpClaims.length > 0
+  ) {
+    status = "picked_up";
+  } else if (post.pickupDeadline.getTime() <= now) {
+    status = "expired";
+  } else if (platesRemaining === 0 && activeClaims.length > 0) {
+    status = "fully_claimed";
+  } else if (claimedPlates > 0) {
+    status = "partly_claimed";
+  } else {
+    status = "available";
+  }
+
+  await db
+    .update(foodPostsTable)
+    .set({ platesRemaining, status })
+    .where(eq(foodPostsTable.id, postId));
+}
+
 export async function processWaterfallTimers(): Promise<void> {
   try {
     const now = new Date();
 
-    // 1. Expire overdue food posts
+    // 1. Release uncollected claims whose post deadline has passed
+    const overdueClaims = await db
+      .select({
+        claimId: foodClaimsTable.id,
+        postId: foodClaimsTable.postId,
+      })
+      .from(foodClaimsTable)
+      .innerJoin(foodPostsTable, eq(foodClaimsTable.postId, foodPostsTable.id))
+      .where(
+        and(
+          eq(foodClaimsTable.status, "claimed"),
+          lte(foodPostsTable.pickupDeadline, now),
+        ),
+      );
+
+    if (overdueClaims.length > 0) {
+      const claimIds = overdueClaims.map((c) => c.claimId);
+      await db
+        .update(foodClaimsTable)
+        .set({ status: "released" })
+        .where(inArray(foodClaimsTable.id, claimIds));
+
+      const affectedPostIds = Array.from(
+        new Set(overdueClaims.map((c) => c.postId)),
+      );
+      for (const pid of affectedPostIds) {
+        await recalculatePostStatus(pid);
+        // Re-offer released plates if the post still has time left before deadline
+        const [freshPost] = await db
+          .select()
+          .from(foodPostsTable)
+          .where(eq(foodPostsTable.id, pid))
+          .limit(1);
+        if (
+          freshPost &&
+          freshPost.platesRemaining > 0 &&
+          freshPost.pickupDeadline.getTime() > Date.now()
+        ) {
+          const [host] = await db
+            .select()
+            .from(usersTable)
+            .where(eq(usersTable.id, freshPost.hostId))
+            .limit(1);
+          if (host) {
+            await runAutoOfferWaterfall(freshPost, host);
+          }
+        }
+      }
+      logger.info(
+        { count: claimIds.length },
+        "Released uncollected claims past pickup deadline",
+      );
+    }
+
+    // 2. Expire overdue food posts
     const expiredPosts = await db
       .update(foodPostsTable)
       .set({ status: "expired" })
       .where(
         and(
-          inArray(foodPostsTable.status, ["available", "partly_claimed"]),
+          inArray(foodPostsTable.status, [
+            "available",
+            "partly_claimed",
+            "fully_claimed",
+          ]),
           lte(foodPostsTable.pickupDeadline, now),
         ),
       )

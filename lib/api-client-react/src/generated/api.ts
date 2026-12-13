@@ -27,6 +27,8 @@ import type {
 import type {
   AuthSession,
   ClaimInput,
+  ClaimRatingInput,
+  ConfirmPickupInput,
   DemoLoginInput,
   ErrorResponse,
   FoodPost,
@@ -39,6 +41,7 @@ import type {
   LoginInput,
   NearbyPostsData,
   OkResponse,
+  PostClaimSummary,
   ProfileUpdate,
   ReceiverClaim,
   RegisterInput,
@@ -1788,4 +1791,150 @@ export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>
 
 
 
+
+export const getConfirmClaimPickupUrl = (id: number,) => {
+
+
+
+
+  return `/api/claims/${id}/confirm-pickup`
+}
+
+/**
+ * @summary Host confirms a single claim's pickup by verifying its 4-digit pickup code
+ */
+export const confirmClaimPickup = async (id: number,
+    confirmPickupInput: ConfirmPickupInput, options?: Parameters<typeof customFetch>[1]): Promise<PostClaimSummary> => {
+
+  return customFetch<PostClaimSummary>(getConfirmClaimPickupUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(confirmPickupInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmClaimPickupMutationKey = () => ['confirmClaimPickup'] as const;
+
+export const getConfirmClaimPickupMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmClaimPickup>>, TError,ConfirmClaimPickupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmClaimPickup>>, TError,ConfirmClaimPickupMutationVariables, TContext> => {
+
+const mutationKey = getConfirmClaimPickupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmClaimPickup>>, ConfirmClaimPickupMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmClaimPickup(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmClaimPickupMutationResult = NonNullable<Awaited<ReturnType<typeof confirmClaimPickup>>>
+    export type ConfirmClaimPickupMutationBody = BodyType<ConfirmPickupInput>
+    export type ConfirmClaimPickupMutationError = ErrorType<ErrorResponse>
+    export type ConfirmClaimPickupMutationVariables = {id: number;data: BodyType<ConfirmPickupInput>}
+
+    /** @summary Host confirms a single claim's pickup by verifying its 4-digit pickup code */
+export const useConfirmClaimPickup = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmClaimPickup>>, TError,ConfirmClaimPickupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmClaimPickup>>,
+        TError,
+        ConfirmClaimPickupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmClaimPickupMutationOptions(options), queryClient);
+    }
+
+export const getRateClaimPickupUrl = (id: number,) => {
+
+
+
+
+  return `/api/claims/${id}/rate`
+}
+
+/**
+ * @summary Receiver rates a picked-up claim (good or issue with optional note visible only to host)
+ */
+export const rateClaimPickup = async (id: number,
+    claimRatingInput: ClaimRatingInput, options?: Parameters<typeof customFetch>[1]): Promise<ReceiverClaim> => {
+
+  return customFetch<ReceiverClaim>(getRateClaimPickupUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(claimRatingInput)
+  }
+);}
+
+
+
+
+
+export const getRateClaimPickupMutationKey = () => ['rateClaimPickup'] as const;
+
+export const getRateClaimPickupMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateClaimPickup>>, TError,RateClaimPickupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rateClaimPickup>>, TError,RateClaimPickupMutationVariables, TContext> => {
+
+const mutationKey = getRateClaimPickupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rateClaimPickup>>, RateClaimPickupMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rateClaimPickup(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RateClaimPickupMutationResult = NonNullable<Awaited<ReturnType<typeof rateClaimPickup>>>
+    export type RateClaimPickupMutationBody = BodyType<ClaimRatingInput>
+    export type RateClaimPickupMutationError = ErrorType<ErrorResponse>
+    export type RateClaimPickupMutationVariables = {id: number;data: BodyType<ClaimRatingInput>}
+
+    /** @summary Receiver rates a picked-up claim (good or issue with optional note visible only to host) */
+export const useRateClaimPickup = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateClaimPickup>>, TError,RateClaimPickupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rateClaimPickup>>,
+        TError,
+        RateClaimPickupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRateClaimPickupMutationOptions(options), queryClient);
+    }
 

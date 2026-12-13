@@ -67,11 +67,14 @@ export const foodClaimsTable = pgTable("food_claims", {
     .references(() => usersTable.id, { onDelete: "cascade" }),
   platesClaimed: integer("plates_claimed").notNull(),
   pickupCode: text("pickup_code").notNull(), // 4-digit pickup code
-  status: text("status").notNull().default("claimed"), // "claimed" | "picked_up" | "cancelled"
+  status: text("status").notNull().default("claimed"), // "claimed" | "picked_up" | "released" | "cancelled"
   claimedAt: timestamp("claimed_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
   pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
+  rating: text("rating"), // "good" | "issue"
+  ratingNote: text("rating_note"),
+  ratedAt: timestamp("rated_at", { withTimezone: true }),
 });
 
 export const nightlyWasteLogsTable = pgTable("nightly_waste_logs", {

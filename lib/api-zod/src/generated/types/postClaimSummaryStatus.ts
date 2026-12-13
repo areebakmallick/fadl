@@ -12,5 +12,6 @@ export type PostClaimSummaryStatus = typeof PostClaimSummaryStatus[keyof typeof 
 export const PostClaimSummaryStatus = {
   claimed: 'claimed',
   picked_up: 'picked_up',
+  released: 'released',
   cancelled: 'cancelled',
 } as const;

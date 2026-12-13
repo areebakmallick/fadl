@@ -484,6 +484,74 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /claims/{id}/confirm-pickup:
+    post:
+      operationId: confirmClaimPickup
+      tags: [receiving]
+      summary: Host confirms a single claim's pickup by verifying its 4-digit pickup code
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPickupInput"
+      responses:
+        "200":
+          description: Claim confirmed as picked up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostClaimSummary"
+        "400":
+          description: Wrong pickup code or invalid state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /claims/{id}/rate:
+    post:
+      operationId: rateClaimPickup
+      tags: [receiving]
+      summary: Receiver rates a picked-up claim (good or issue with optional note visible only to host)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimRatingInput"
+      responses:
+        "200":
+          description: Rating saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiverClaim"
+        "400":
+          description: Invalid rating or claim not picked up yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -726,6 +794,9 @@ components:
         - pickupCode
         - status
         - claimedAt
+        - pickedUpAt
+        - rating
+        - ratingNote
       properties:
         id:
           type: integer
@@ -743,9 +814,15 @@ components:
           type: string
         status:
           type: string
-          enum: [claimed, picked_up, cancelled]
+          enum: [claimed, picked_up, released, cancelled]
         claimedAt:
           type: string
+        pickedUpAt:
+          type: ["string", "null"]
+        rating:
+          type: ["string", "null"]
+        ratingNote:
+          type: ["string", "null"]
 
     PostOfferSummary:
       type: object
@@ -1182,6 +1259,27 @@ components:
           type: integer
           minimum: 1
 
+    ConfirmPickupInput:
+      type: object
+      required:
+        - pickupCode
+      properties:
+        pickupCode:
+          type: string
+          minLength: 4
+          maxLength: 4
+
+    ClaimRatingInput:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: string
+          enum: [good, issue]
+        note:
+          type: ["string", "null"]
+
     ReceiverClaim:
       type: object
       required:
@@ -1194,6 +1292,9 @@ components:
         - pickupCode
         - status
         - claimedAt
+        - pickedUpAt
+        - rating
+        - ratingNote
         - pickupDeadline
         - storageMethod
         - hostName
@@ -1221,9 +1322,15 @@ components:
           type: string
         status:
           type: string
-          enum: [claimed, picked_up, cancelled]
+          enum: [claimed, picked_up, released, cancelled]
         claimedAt:
           type: string
+        pickedUpAt:
+          type: ["string", "null"]
+        rating:
+          type: ["string", "null"]
+        ratingNote:
+          type: ["string", "null"]
         pickupDeadline:
           type: string
         storageMethod:

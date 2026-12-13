@@ -20,6 +20,12 @@ export interface ReceiverClaim {
   pickupCode: string;
   status: ReceiverClaimStatus;
   claimedAt: string;
+  /** @nullable */
+  pickedUpAt: string | null;
+  /** @nullable */
+  rating: string | null;
+  /** @nullable */
+  ratingNote: string | null;
   pickupDeadline: string;
   storageMethod: StorageMethod;
   hostName: string;

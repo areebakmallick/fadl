@@ -254,8 +254,11 @@ export const ListMyHostPostsResponse = zod.object({
   "receiverVerified": zod.boolean(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
-  "claimedAt": zod.string()
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
 })),
   "pendingOffers": zod.array(zod.object({
   "id": zod.int(),
@@ -296,8 +299,11 @@ export const ListMyHostPostsResponse = zod.object({
   "receiverVerified": zod.boolean(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
-  "claimedAt": zod.string()
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
 })),
   "pendingOffers": zod.array(zod.object({
   "id": zod.int(),
@@ -456,8 +462,11 @@ export const CreateFoodPostResponse = zod.object({
   "receiverVerified": zod.boolean(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
-  "claimedAt": zod.string()
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
 })),
   "pendingOffers": zod.array(zod.object({
   "id": zod.int(),
@@ -507,8 +516,11 @@ export const GetFoodPostResponse = zod.object({
   "receiverVerified": zod.boolean(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
-  "claimedAt": zod.string()
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
 })),
   "pendingOffers": zod.array(zod.object({
   "id": zod.int(),
@@ -575,8 +587,11 @@ export const UpdateFoodPostStatusResponse = zod.object({
   "receiverVerified": zod.boolean(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
-  "claimedAt": zod.string()
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
 })),
   "pendingOffers": zod.array(zod.object({
   "id": zod.int(),
@@ -624,8 +639,11 @@ export const ClaimFoodPostResponse = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
   "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable(),
   "pickupDeadline": zod.string(),
   "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
   "hostName": zod.string(),
@@ -722,8 +740,11 @@ export const ListMyClaimsResponseItem = zod.object({
   "photoDataUrl": zod.string().nullable(),
   "platesClaimed": zod.int(),
   "pickupCode": zod.string(),
-  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
   "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable(),
   "pickupDeadline": zod.string(),
   "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
   "hostName": zod.string(),
@@ -736,5 +757,75 @@ export const ListMyClaimsResponseItem = zod.object({
   "distanceKm": zod.number().nullable()
 })
 export const ListMyClaimsResponse = zod.array(ListMyClaimsResponseItem)
+
+
+/**
+ * @summary Host confirms a single claim's pickup by verifying its 4-digit pickup code
+ */
+export const ConfirmClaimPickupParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const confirmClaimPickupBodyPickupCodeMin = 4;
+export const confirmClaimPickupBodyPickupCodeMax = 4;
+
+
+
+export const ConfirmClaimPickupBody = zod.object({
+  "pickupCode": zod.string().min(confirmClaimPickupBodyPickupCodeMin).max(confirmClaimPickupBodyPickupCodeMax)
+})
+
+export const ConfirmClaimPickupResponse = zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverType": zod.string().nullable(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable()
+})
+
+
+/**
+ * @summary Receiver rates a picked-up claim (good or issue with optional note visible only to host)
+ */
+export const RateClaimPickupParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const RateClaimPickupBody = zod.object({
+  "rating": zod.enum(['good', 'issue']),
+  "note": zod.string().nullish()
+})
+
+export const RateClaimPickupResponse = zod.object({
+  "id": zod.int(),
+  "postId": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "photoDataUrl": zod.string().nullable(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'released', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickedUpAt": zod.string().nullable(),
+  "rating": zod.string().nullable(),
+  "ratingNote": zod.string().nullable(),
+  "pickupDeadline": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "hostName": zod.string(),
+  "hostAddress": zod.string(),
+  "hostContactName": zod.string(),
+  "hostContactPhone": zod.string(),
+  "hostLatitude": zod.number().nullable(),
+  "hostLongitude": zod.number().nullable(),
+  "pickupNotes": zod.string().nullable(),
+  "distanceKm": zod.number().nullable()
+})
 
 

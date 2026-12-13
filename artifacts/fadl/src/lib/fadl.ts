@@ -85,7 +85,7 @@ export const STATUS_META: Record<PostStatus, { label: string; cls: string }> = {
   available: { label: "Available", cls: "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]" },
   partly_claimed: { label: "Partly claimed", cls: "bg-[hsl(42_85%_88%)] text-[hsl(32_70%_28%)]" },
   fully_claimed: { label: "Fully claimed", cls: "bg-[hsl(222_40%_90%)] text-[hsl(222_50%_24%)]" },
-  picked_up: { label: "Picked up", cls: "bg-[hsl(222_55%_16%)] text-[hsl(42_85%_88%)]" },
+  picked_up: { label: "All picked up", cls: "bg-[hsl(222_55%_16%)] text-[hsl(42_85%_88%)]" },
   expired: { label: "Expired", cls: "bg-[hsl(4_50%_92%)] text-[hsl(4_60%_38%)]" },
 };
 

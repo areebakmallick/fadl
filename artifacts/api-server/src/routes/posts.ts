@@ -30,8 +30,11 @@ interface ClaimSummary {
   receiverVerified: boolean;
   platesClaimed: number;
   pickupCode: string;
-  status: "claimed" | "picked_up" | "cancelled";
+  status: "claimed" | "picked_up" | "released" | "cancelled";
   claimedAt: string;
+  pickedUpAt: string | null;
+  rating: string | null;
+  ratingNote: string | null;
 }
 
 interface OfferSummary {
@@ -133,8 +136,11 @@ async function hydratePostsForHost(rows: FoodPostRow[]) {
       receiverVerified: r.receiverVerified,
       platesClaimed: r.claim.platesClaimed,
       pickupCode: r.claim.pickupCode,
-      status: r.claim.status as "claimed" | "picked_up" | "cancelled",
+      status: r.claim.status as "claimed" | "picked_up" | "released" | "cancelled",
       claimedAt: r.claim.claimedAt.toISOString(),
+      pickedUpAt: r.claim.pickedUpAt ? r.claim.pickedUpAt.toISOString() : null,
+      rating: r.claim.rating ?? null,
+      ratingNote: r.claim.ratingNote ?? null,
     });
     claimsByPost.set(r.claim.postId, arr);
   }
@@ -581,18 +587,6 @@ router.patch("/posts/:id/status", async (req, res) => {
       })
       .where(eq(foodPostsTable.id, existing[0].id))
       .returning();
-
-    if (bodyParsed.data.status === "picked_up") {
-      await db
-        .update(foodClaimsTable)
-        .set({ status: "picked_up", pickedUpAt: new Date() })
-        .where(
-          and(
-            eq(foodClaimsTable.postId, existing[0].id),
-            eq(foodClaimsTable.status, "claimed"),
-          ),
-        );
-    }
 
     const [hydrated] = await hydratePostsForHost([updated]);
     res.json(hydrated);

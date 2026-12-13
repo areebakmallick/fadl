@@ -16,15 +16,23 @@ import {
   Users,
   Sparkles,
   BadgeCheck,
+  KeyRound,
+  AlertTriangle,
+  ThumbsUp,
 } from "lucide-react";
 import {
   useListMyHostPosts,
   useUpdateFoodPostStatus,
   useDeleteFoodPost,
   useSkipOfferWait,
+  useConfirmClaimPickup,
   getListMyHostPostsQueryKey,
 } from "@workspace/api-client-react";
-import type { FoodPost, PostStatus } from "@workspace/api-client-react";
+import type {
+  FoodPost,
+  PostClaimSummary,
+  PostStatus,
+} from "@workspace/api-client-react";
 import { StatusBadge, Countdown } from "@/components/brand";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -44,6 +52,199 @@ export const STORAGE_ICON = {
   room_temperature: Thermometer,
 } as const;
 
+function HostClaimRow({
+  c,
+  isNew,
+  onConfirmed,
+}: {
+  c: PostClaimSummary;
+  isNew: boolean;
+  onConfirmed: () => void;
+}) {
+  const { toast } = useToast();
+  const confirmMut = useConfirmClaimPickup();
+  const [enteringCode, setEnteringCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const typeLabel = c.receiverType
+    ? (RECEIVER_TYPE_LABELS[c.receiverType] ?? c.receiverType)
+    : null;
+
+  function submitCode(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    const trimmed = code.trim();
+    if (!/^\d{4}$/.test(trimmed)) {
+      setErrorMsg("Enter the 4-digit code shown on the driver's screen.");
+      return;
+    }
+    confirmMut.mutate(
+      { id: c.id, data: { pickupCode: trimmed } },
+      {
+        onSuccess: () => {
+          setEnteringCode(false);
+          setCode("");
+          setErrorMsg(null);
+          onConfirmed();
+          toast({
+            title: `Pickup confirmed for ${c.receiverName}`,
+            description: `${c.platesClaimed} plates marked Picked up.`,
+          });
+        },
+        onError: (err) => {
+          setErrorMsg(errMsg(err));
+        },
+      },
+    );
+  }
+
+  return (
+    <li
+      data-testid={`host-claim-${c.id}`}
+      className={`rounded-xl px-3 py-2.5 text-sm transition-all duration-500 space-y-2 ${
+        isNew
+          ? "bg-[hsl(42_85%_90%)] ring-2 ring-[hsl(40_80%_55%)]"
+          : "bg-[hsl(40_45%_98%)]"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <p className="flex flex-wrap items-center gap-1.5 font-semibold">
+            <span className="truncate">{c.receiverName}</span>
+            {c.receiverVerified && (
+              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[hsl(158_45%_32%)]" />
+            )}
+            {typeLabel && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {typeLabel}
+              </span>
+            )}
+          </p>
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {c.platesClaimed} plates
+            </span>
+            <span>· claimed {fmtTime(c.claimedAt)}</span>
+            {c.status === "picked_up" ? (
+              <span
+                data-testid={`claim-status-${c.id}`}
+                className="inline-flex items-center gap-1 rounded-full bg-[hsl(158_40%_90%)] px-2 py-0.5 text-[10px] font-bold text-[hsl(158_45%_24%)]"
+              >
+                <Check className="h-3 w-3" />
+                Picked up{c.pickedUpAt ? ` · ${fmtTime(c.pickedUpAt)}` : ""}
+              </span>
+            ) : c.status === "released" ? (
+              <span
+                data-testid={`claim-status-${c.id}`}
+                className="rounded-full bg-[hsl(4_50%_92%)] px-2 py-0.5 text-[10px] font-bold text-[hsl(4_60%_38%)]"
+              >
+                Released
+              </span>
+            ) : (
+              <span
+                data-testid={`claim-status-${c.id}`}
+                className="rounded-full bg-[hsl(42_85%_88%)] px-2 py-0.5 text-[10px] font-bold text-[hsl(32_70%_28%)]"
+              >
+                Claimed
+              </span>
+            )}
+          </p>
+        </div>
+
+        {c.status === "claimed" && !enteringCode && (
+          <button
+            type="button"
+            data-testid={`button-confirm-pickup-${c.id}`}
+            onClick={() => {
+              setEnteringCode(true);
+              setErrorMsg(null);
+            }}
+            className="tap inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-navy px-3 py-1.5 text-xs font-semibold text-gold"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Confirm pickup
+          </button>
+        )}
+      </div>
+
+      {enteringCode && c.status === "claimed" && (
+        <form
+          onSubmit={submitCode}
+          className="rounded-xl border border-[hsl(40_60%_75%)] bg-[hsl(42_85%_95%)] p-2.5 space-y-2"
+        >
+          <p className="text-xs font-medium text-[hsl(222_55%_16%)]">
+            Enter {c.receiverName}'s 4-digit pickup code:
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
+              autoFocus
+              placeholder="1234"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 4));
+                setErrorMsg(null);
+              }}
+              data-testid={`input-pickup-code-${c.id}`}
+              className="font-num w-24 rounded-xl border border-input bg-background px-3 py-2 text-center text-base font-bold tracking-widest"
+            />
+            <button
+              type="submit"
+              data-testid={`button-submit-code-${c.id}`}
+              disabled={confirmMut.isPending}
+              className="tap flex-1 min-h-10 rounded-xl bg-navy px-3 text-xs font-semibold text-gold disabled:opacity-50"
+            >
+              {confirmMut.isPending ? "Checking..." : "Verify"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEnteringCode(false);
+                setCode("");
+                setErrorMsg(null);
+              }}
+              className="tap min-h-10 rounded-xl border border-input px-2.5 text-xs font-semibold text-muted-foreground"
+            >
+              Cancel
+            </button>
+          </div>
+          {errorMsg && (
+            <p
+              data-testid={`error-pickup-code-${c.id}`}
+              className="text-xs font-medium text-destructive"
+            >
+              {errorMsg}
+            </p>
+          )}
+        </form>
+      )}
+
+      {c.rating === "good" && (
+        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[hsl(158_45%_28%)]">
+          <ThumbsUp className="h-3.5 w-3.5" />
+          Feedback: Food was good
+        </p>
+      )}
+
+      {c.rating === "issue" && (
+        <div
+          data-testid={`claim-issue-${c.id}`}
+          className="rounded-xl border border-[hsl(4_55%_80%)] bg-[hsl(4_60%_96%)] px-3 py-2 text-xs text-[hsl(4_60%_32%)]"
+        >
+          <p className="flex items-center gap-1.5 font-semibold">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            Issue reported by {c.receiverName} (visible only to you)
+          </p>
+          {c.ratingNote && <p className="mt-1">{c.ratingNote}</p>}
+        </div>
+      )}
+    </li>
+  );
+}
+
 function TonightCard({
   p,
   i,
@@ -60,7 +261,8 @@ function TonightCard({
   const del = useDeleteFoodPost();
   const skipWait = useSkipOfferWait();
 
-  const done = () => qc.invalidateQueries({ queryKey: getListMyHostPostsQueryKey() });
+  const done = () =>
+    qc.invalidateQueries({ queryKey: getListMyHostPostsQueryKey() });
 
   const setStatus = (status: PostStatus) =>
     upd.mutate(
@@ -68,12 +270,7 @@ function TonightCard({
       {
         onSuccess: () => {
           done();
-          toast({
-            title:
-              status === "picked_up"
-                ? "Marked picked up. Jazakallah khair."
-                : "Marked expired",
-          });
+          toast({ title: "Marked expired" });
         },
         onError: (e) =>
           toast({
@@ -95,6 +292,17 @@ function TonightCard({
   const offerMsLeft = earliestOfferEnd
     ? new Date(earliestOfferEnd).getTime() - now
     : 0;
+
+  const activeAndCollectedClaims = p.claims.filter(
+    (c) => c.status === "claimed" || c.status === "picked_up",
+  );
+  const pickedUpClaims = activeAndCollectedClaims.filter(
+    (c) => c.status === "picked_up",
+  );
+  const pickedUpPlates = pickedUpClaims.reduce(
+    (sum, c) => sum + c.platesClaimed,
+    0,
+  );
 
   return (
     <article
@@ -139,6 +347,17 @@ function TonightCard({
               style={{ transform: `scaleX(${pct / 100})` }}
             />
           </div>
+          {activeAndCollectedClaims.length > 0 && (
+            <p
+              data-testid={`pickup-progress-${p.id}`}
+              className="mt-2 text-xs font-semibold text-[hsl(222_45%_28%)]"
+            >
+              Picked up: {pickedUpClaims.length} of{" "}
+              {activeAndCollectedClaims.length}{" "}
+              {activeAndCollectedClaims.length === 1 ? "claim" : "claims"} (
+              {pickedUpPlates} of {p.totalPlates} plates)
+            </p>
+          )}
         </div>
 
         <Countdown deadline={p.pickupDeadline} testId={`countdown-${p.id}`} />
@@ -214,66 +433,14 @@ function TonightCard({
               Claims ({p.claims.length})
             </p>
             <ul className="space-y-2">
-              {p.claims.map((c) => {
-                const isNew = highlightedClaimIds.has(c.id);
-                const typeLabel = c.receiverType
-                  ? (RECEIVER_TYPE_LABELS[c.receiverType] ?? c.receiverType)
-                  : null;
-                const statusLabel =
-                  c.status === "picked_up"
-                    ? "Picked up"
-                    : c.status === "cancelled"
-                      ? "Cancelled"
-                      : "Claimed";
-                return (
-                  <li
-                    key={c.id}
-                    data-testid={`host-claim-${c.id}`}
-                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition-all duration-500 ${
-                      isNew
-                        ? "bg-[hsl(42_85%_90%)] ring-2 ring-[hsl(40_80%_55%)]"
-                        : "bg-[hsl(40_45%_98%)]"
-                    }`}
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="flex flex-wrap items-center gap-1.5 font-semibold">
-                        <span className="truncate">{c.receiverName}</span>
-                        {c.receiverVerified && (
-                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[hsl(158_45%_32%)]" />
-                        )}
-                        {typeLabel && (
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            {typeLabel}
-                          </span>
-                        )}
-                      </p>
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">
-                          {c.platesClaimed} plates
-                        </span>
-                        <span>· {fmtTime(c.claimedAt)}</span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            c.status === "picked_up"
-                              ? "bg-[hsl(222_55%_16%)] text-[hsl(42_85%_88%)]"
-                              : "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]"
-                          }`}
-                        >
-                          {statusLabel}
-                        </span>
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                        Code
-                      </span>
-                      <span className="font-num text-base font-bold tracking-widest text-[hsl(222_55%_14%)]">
-                        {c.pickupCode}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
+              {p.claims.map((c) => (
+                <HostClaimRow
+                  key={c.id}
+                  c={c}
+                  isNew={highlightedClaimIds.has(c.id)}
+                  onConfirmed={done}
+                />
+              ))}
             </ul>
           </div>
         )}
@@ -283,24 +450,15 @@ function TonightCard({
           {STORAGE_LABELS[p.storageMethod]} · cooked {fmtTime(p.cookedAt)}
         </p>
 
-        <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
-          <button
-            data-testid={`button-picked-up-${p.id}`}
-            disabled={upd.isPending}
-            onClick={() => setStatus("picked_up")}
-            className="tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-navy text-sm font-semibold text-[hsl(40_45%_95%)] disabled:opacity-50"
-          >
-            <Check className="h-4 w-4" />
-            Picked up
-          </button>
+        <div className="grid grid-cols-[1fr_auto] gap-2">
           <button
             data-testid={`button-expired-${p.id}`}
-            disabled={upd.isPending}
+            disabled={upd.isPending || p.status === "expired" || p.status === "picked_up"}
             onClick={() => setStatus("expired")}
-            className="tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-input text-sm font-semibold disabled:opacity-50"
+            className="tap flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-input text-sm font-semibold disabled:opacity-50"
           >
             <TimerOff className="h-4 w-4" />
-            Expired
+            Mark expired
           </button>
           <button
             data-testid={`button-delete-${p.id}`}
@@ -324,7 +482,7 @@ function TonightCard({
                   },
                 );
             }}
-            className="tap grid min-h-12 w-12 place-items-center rounded-xl text-destructive hover:bg-[hsl(4_60%_95%)]"
+            className="tap grid min-h-11 w-11 place-items-center rounded-xl text-destructive hover:bg-[hsl(4_60%_95%)]"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -411,7 +569,7 @@ export default function Tonight() {
       seenClaimIds.current.add(c.id);
       toast({
         title: `${c.receiverName} claimed ${c.platesClaimed} plates`,
-        description: `Pickup code: ${c.pickupCode}`,
+        description: "Confirm their 4-digit code at pickup.",
       });
     }
 

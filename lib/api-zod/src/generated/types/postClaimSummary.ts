@@ -18,4 +18,10 @@ export interface PostClaimSummary {
   pickupCode: string;
   status: PostClaimSummaryStatus;
   claimedAt: string;
+  /** @nullable */
+  pickedUpAt: string | null;
+  /** @nullable */
+  rating: string | null;
+  /** @nullable */
+  ratingNote: string | null;
 }

@@ -208,6 +208,7 @@ export type PostClaimSummaryStatus = typeof PostClaimSummaryStatus[keyof typeof 
 export const PostClaimSummaryStatus = {
   claimed: 'claimed',
   picked_up: 'picked_up',
+  released: 'released',
   cancelled: 'cancelled',
 } as const;
 
@@ -222,6 +223,12 @@ export interface PostClaimSummary {
   pickupCode: string;
   status: PostClaimSummaryStatus;
   claimedAt: string;
+  /** @nullable */
+  pickedUpAt: string | null;
+  /** @nullable */
+  rating: string | null;
+  /** @nullable */
+  ratingNote: string | null;
 }
 
 export type PostOfferSummaryStatus = typeof PostOfferSummaryStatus[keyof typeof PostOfferSummaryStatus];
@@ -420,12 +427,35 @@ export interface ClaimInput {
   platesClaimed: number;
 }
 
+export interface ConfirmPickupInput {
+  /**
+     * @minLength 4
+     * @maxLength 4
+     */
+  pickupCode: string;
+}
+
+export type ClaimRatingInputRating = typeof ClaimRatingInputRating[keyof typeof ClaimRatingInputRating];
+
+
+export const ClaimRatingInputRating = {
+  good: 'good',
+  issue: 'issue',
+} as const;
+
+export interface ClaimRatingInput {
+  rating: ClaimRatingInputRating;
+  /** @nullable */
+  note?: string | null;
+}
+
 export type ReceiverClaimStatus = typeof ReceiverClaimStatus[keyof typeof ReceiverClaimStatus];
 
 
 export const ReceiverClaimStatus = {
   claimed: 'claimed',
   picked_up: 'picked_up',
+  released: 'released',
   cancelled: 'cancelled',
 } as const;
 
@@ -440,6 +470,12 @@ export interface ReceiverClaim {
   pickupCode: string;
   status: ReceiverClaimStatus;
   claimedAt: string;
+  /** @nullable */
+  pickedUpAt: string | null;
+  /** @nullable */
+  rating: string | null;
+  /** @nullable */
+  ratingNote: string | null;
   pickupDeadline: string;
   storageMethod: StorageMethod;
   hostName: string;
