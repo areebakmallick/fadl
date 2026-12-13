@@ -7,6 +7,7 @@
  */
 import type { AllergenTag } from './allergenTag';
 import type { EventType } from './eventType';
+import type { OpenTableStatus } from './openTableStatus';
 import type { PostStatus } from './postStatus';
 import type { QuantityUnit } from './quantityUnit';
 import type { StorageMethod } from './storageMethod';
@@ -37,6 +38,11 @@ export interface NearbyFoodPost {
   openToAllAt: string | null;
   /** @nullable */
   openTableAt: string | null;
+  openTableStatus: OpenTableStatus;
+  /** @nullable */
+  openTableUpdatedAt: string | null;
+  openTableCountUpdated: boolean;
+  onMyWayCount: number;
   isSample: boolean;
   createdAt: string;
   hostName: string;

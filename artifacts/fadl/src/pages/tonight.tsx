@@ -314,7 +314,10 @@ function TonightCard({
     p.platesRemaining > 0 &&
     (p.status === "available" || p.status === "partly_claimed") &&
     new Date(p.pickupDeadline).getTime() > now;
-  const isOpenTable = Boolean(p.openTableAt) && isActiveWithPlates;
+  const isOpenTable =
+    Boolean(p.openTableAt) &&
+    p.openTableStatus !== "all_gone" &&
+    isActiveWithPlates;
   const msToDeadline = new Date(p.pickupDeadline).getTime() - now;
   const inLast20Min = msToDeadline > 0 && msToDeadline <= 20 * 60 * 1000;
 
@@ -526,7 +529,7 @@ function TonightCard({
         {isOpenTable && (
           <div
             data-testid={`open-table-controls-${p.id}`}
-            className="rounded-2xl border border-[hsl(40_70%_70%)] bg-[hsl(42_85%_94%)] p-3.5 space-y-2.5"
+            className="rounded-2xl border border-[hsl(40_70%_70%)] bg-[hsl(42_85%_94%)] p-3.5 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[hsl(222_55%_14%)]">
@@ -541,61 +544,143 @@ function TonightCard({
                 <ExternalLink className="h-3 w-3" />
               </Link>
             </div>
-            <p className="text-xs text-[hsl(222_30%_32%)]">
-              Update walk-in plates left (organizations can still claim remaining
-              plates):
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                data-testid={`button-open-minus-1-${p.id}`}
-                disabled={adjustTable.isPending}
-                onClick={() =>
-                  adjustTable.mutate(
-                    { id: p.id, data: { decrement: 1 } },
-                    { onSuccess: () => done() },
-                  )
-                }
-                className="tap min-h-10 rounded-xl bg-[hsl(40_45%_98%)] border border-input font-num text-sm font-bold text-foreground disabled:opacity-50"
-              >
-                –1
-              </button>
-              <button
-                type="button"
-                data-testid={`button-open-minus-5-${p.id}`}
-                disabled={adjustTable.isPending}
-                onClick={() =>
-                  adjustTable.mutate(
-                    { id: p.id, data: { decrement: 5 } },
-                    { onSuccess: () => done() },
-                  )
-                }
-                className="tap min-h-10 rounded-xl bg-[hsl(40_45%_98%)] border border-input font-num text-sm font-bold text-foreground disabled:opacity-50"
-              >
-                –5
-              </button>
-              <button
-                type="button"
-                data-testid={`button-open-all-gone-${p.id}`}
-                disabled={adjustTable.isPending}
-                onClick={() =>
-                  adjustTable.mutate(
-                    { id: p.id, data: { allGone: true } },
-                    {
-                      onSuccess: () => {
-                        done();
-                        toast({
-                          title: "Marked all gone",
-                          description: "Removed from the public open tables page.",
-                        });
+
+            <div
+              data-testid={`host-on-my-way-${p.id}`}
+              className="flex items-center justify-between rounded-xl bg-[hsl(40_45%_98%)] px-3 py-2 text-xs font-semibold text-[hsl(222_55%_16%)]"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-[hsl(36_75%_40%)]" />
+                {p.onMyWayCount === 0
+                  ? "No one on their way yet"
+                  : p.onMyWayCount === 1
+                    ? "1 person on their way"
+                    : `${p.onMyWayCount} people on their way`}
+              </span>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                updates live
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-[hsl(222_30%_32%)]">
+                Tap availability status:
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid={`button-status-plenty-${p.id}`}
+                  disabled={adjustTable.isPending}
+                  onClick={() =>
+                    adjustTable.mutate(
+                      { id: p.id, data: { status: "plenty" } },
+                      { onSuccess: () => done() },
+                    )
+                  }
+                  className={`tap min-h-10 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-50 ${
+                    p.openTableStatus === "plenty"
+                      ? "bg-[hsl(158_45%_30%)] text-white ring-2 ring-[hsl(158_45%_30%)] ring-offset-1"
+                      : "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]"
+                  }`}
+                >
+                  Plenty
+                </button>
+                <button
+                  type="button"
+                  data-testid={`button-status-running-low-${p.id}`}
+                  disabled={adjustTable.isPending}
+                  onClick={() =>
+                    adjustTable.mutate(
+                      { id: p.id, data: { status: "running_low" } },
+                      { onSuccess: () => done() },
+                    )
+                  }
+                  className={`tap min-h-10 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-50 ${
+                    p.openTableStatus === "running_low"
+                      ? "bg-[hsl(36_85%_44%)] text-white ring-2 ring-[hsl(36_85%_44%)] ring-offset-1"
+                      : "bg-[hsl(42_85%_86%)] text-[hsl(32_75%_26%)]"
+                  }`}
+                >
+                  Running low
+                </button>
+                <button
+                  type="button"
+                  data-testid={`button-status-almost-gone-${p.id}`}
+                  disabled={adjustTable.isPending}
+                  onClick={() =>
+                    adjustTable.mutate(
+                      { id: p.id, data: { status: "almost_gone" } },
+                      { onSuccess: () => done() },
+                    )
+                  }
+                  className={`tap min-h-10 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-50 ${
+                    p.openTableStatus === "almost_gone"
+                      ? "bg-[hsl(4_65%_44%)] text-white ring-2 ring-[hsl(4_65%_44%)] ring-offset-1"
+                      : "bg-[hsl(4_60%_92%)] text-[hsl(4_60%_36%)]"
+                  }`}
+                >
+                  Almost gone
+                </button>
+                <button
+                  type="button"
+                  data-testid={`button-open-all-gone-${p.id}`}
+                  disabled={adjustTable.isPending}
+                  onClick={() =>
+                    adjustTable.mutate(
+                      { id: p.id, data: { status: "all_gone", allGone: true } },
+                      {
+                        onSuccess: () => {
+                          done();
+                          toast({
+                            title: "Marked all gone",
+                            description:
+                              "Removed from the public open tables page and reset the on-my-way count.",
+                          });
+                        },
                       },
-                    },
-                  )
-                }
-                className="tap min-h-10 rounded-xl bg-navy text-xs font-semibold text-gold disabled:opacity-50"
-              >
-                All gone
-              </button>
+                    )
+                  }
+                  className="tap min-h-10 rounded-xl bg-navy px-3 text-xs font-bold text-gold disabled:opacity-50"
+                >
+                  All gone
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-[hsl(40_55%_80%)] pt-2.5">
+              <span className="text-[11px] font-medium text-[hsl(222_30%_34%)]">
+                Optional count:
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid={`button-open-minus-1-${p.id}`}
+                  disabled={adjustTable.isPending}
+                  onClick={() =>
+                    adjustTable.mutate(
+                      { id: p.id, data: { decrement: 1 } },
+                      { onSuccess: () => done() },
+                    )
+                  }
+                  className="tap min-h-8 rounded-lg border border-input bg-[hsl(40_45%_98%)] px-3 font-num text-xs font-bold text-foreground disabled:opacity-50"
+                >
+                  –1
+                </button>
+                <button
+                  type="button"
+                  data-testid={`button-open-minus-5-${p.id}`}
+                  disabled={adjustTable.isPending}
+                  onClick={() =>
+                    adjustTable.mutate(
+                      { id: p.id, data: { decrement: 5 } },
+                      { onSuccess: () => done() },
+                    )
+                  }
+                  className="tap min-h-8 rounded-lg border border-input bg-[hsl(40_45%_98%)] px-3 font-num text-xs font-bold text-foreground disabled:opacity-50"
+                >
+                  –5
+                </button>
+              </div>
             </div>
           </div>
         )}

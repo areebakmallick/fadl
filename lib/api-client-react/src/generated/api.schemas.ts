@@ -92,6 +92,20 @@ export const AllergenTag = {
   sesame: 'sesame',
 } as const;
 
+export type OpenTableStatus = typeof OpenTableStatus[keyof typeof OpenTableStatus];
+
+
+export const OpenTableStatus = {
+  plenty: 'plenty',
+  running_low: 'running_low',
+  almost_gone: 'almost_gone',
+  all_gone: 'all_gone',
+} as const;
+
+export interface OnMyWayResponse {
+  onMyWayCount: number;
+}
+
 export type PostStatus = typeof PostStatus[keyof typeof PostStatus];
 
 
@@ -280,6 +294,11 @@ export interface FoodPost {
   openToAllAt: string | null;
   /** @nullable */
   openTableAt: string | null;
+  openTableStatus: OpenTableStatus;
+  /** @nullable */
+  openTableUpdatedAt: string | null;
+  openTableCountUpdated: boolean;
+  onMyWayCount: number;
   isSample: boolean;
   createdAt: string;
   claims: PostClaimSummary[];
@@ -312,6 +331,11 @@ export interface NearbyFoodPost {
   openToAllAt: string | null;
   /** @nullable */
   openTableAt: string | null;
+  openTableStatus: OpenTableStatus;
+  /** @nullable */
+  openTableUpdatedAt: string | null;
+  openTableCountUpdated: boolean;
+  onMyWayCount: number;
   isSample: boolean;
   createdAt: string;
   hostName: string;
@@ -367,6 +391,7 @@ export interface FoodPostStatusUpdate {
 }
 
 export interface OpenTableAdjustInput {
+  status?: OpenTableStatus;
   /** @nullable */
   decrement?: number | null;
   allGone?: boolean;
@@ -389,6 +414,10 @@ export interface OpenTablePost {
   /** @nullable */
   photoDataUrl: string | null;
   openTableAt: string;
+  openTableStatus: OpenTableStatus;
+  openTableUpdatedAt: string;
+  openTableCountUpdated: boolean;
+  onMyWayCount: number;
   hostName: string;
   /** @nullable */
   hostType: string | null;

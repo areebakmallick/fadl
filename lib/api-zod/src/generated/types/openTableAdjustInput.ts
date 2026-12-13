@@ -5,8 +5,10 @@
  * Fadl Community Food Rescue API
  * OpenAPI spec version: 0.1.0
  */
+import type { OpenTableStatus } from './openTableStatus';
 
 export interface OpenTableAdjustInput {
+  status?: OpenTableStatus;
   /** @nullable */
   decrement?: number | null;
   allGone?: boolean;

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gt, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import {
   db,
   foodClaimsTable,
@@ -14,6 +14,7 @@ import {
   CreateFoodPostBody,
   GetFoodPostParams,
   DeleteFoodPostParams,
+  MarkOpenTableOnMyWayParams,
   OpenPostToCommunityParams,
   UpdateFoodPostStatusParams,
   UpdateFoodPostStatusBody,
@@ -95,6 +96,18 @@ function serializePost(
       | "expired",
     openToAllAt: row.openToAllAt ? row.openToAllAt.toISOString() : null,
     openTableAt: row.openTableAt ? row.openTableAt.toISOString() : null,
+    openTableStatus: (row.openTableStatus ?? "plenty") as
+      | "plenty"
+      | "running_low"
+      | "almost_gone"
+      | "all_gone",
+    openTableUpdatedAt: row.openTableUpdatedAt
+      ? row.openTableUpdatedAt.toISOString()
+      : row.openTableAt
+        ? row.openTableAt.toISOString()
+        : null,
+    openTableCountUpdated: Boolean(row.openTableCountUpdated),
+    onMyWayCount: row.onMyWayCount ?? 0,
     isSample: row.isSample,
     createdAt: row.createdAt.toISOString(),
     claims,
@@ -476,6 +489,7 @@ router.get("/open-tables", async (req, res) => {
       .where(
         and(
           isNotNull(foodPostsTable.openTableAt),
+          ne(foodPostsTable.openTableStatus, "all_gone"),
           inArray(foodPostsTable.status, ["available", "partly_claimed"]),
           gt(foodPostsTable.platesRemaining, 0),
           gt(foodPostsTable.pickupDeadline, now),
@@ -498,6 +512,16 @@ router.get("/open-tables", async (req, res) => {
       pickupNotes: post.pickupNotes ?? null,
       photoDataUrl: post.photoDataUrl ?? null,
       openTableAt: post.openTableAt!.toISOString(),
+      openTableStatus: (post.openTableStatus ?? "plenty") as
+        | "plenty"
+        | "running_low"
+        | "almost_gone"
+        | "all_gone",
+      openTableUpdatedAt: (
+        post.openTableUpdatedAt ?? post.openTableAt!
+      ).toISOString(),
+      openTableCountUpdated: Boolean(post.openTableCountUpdated),
+      onMyWayCount: post.onMyWayCount ?? 0,
       hostName: host.organizationName,
       hostType: host.hostType ?? null,
       hostAddress: host.address,
@@ -509,6 +533,45 @@ router.get("/open-tables", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Error listing open tables");
     res.status(500).json({ error: "Failed to load open tables." });
+  }
+});
+
+router.post("/open-tables/:id/on-my-way", async (req, res) => {
+  const parsed = MarkOpenTableOnMyWayParams.safeParse({
+    id: Number(req.params.id),
+  });
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid open table ID." });
+    return;
+  }
+
+  try {
+    const now = new Date();
+    const [updated] = await db
+      .update(foodPostsTable)
+      .set({
+        onMyWayCount: sql`${foodPostsTable.onMyWayCount} + 1`,
+      })
+      .where(
+        and(
+          eq(foodPostsTable.id, parsed.data.id),
+          isNotNull(foodPostsTable.openTableAt),
+          ne(foodPostsTable.openTableStatus, "all_gone"),
+          gt(foodPostsTable.platesRemaining, 0),
+          gt(foodPostsTable.pickupDeadline, now),
+        ),
+      )
+      .returning({ onMyWayCount: foodPostsTable.onMyWayCount });
+
+    if (!updated) {
+      res.status(404).json({ error: "This open table is no longer available." });
+      return;
+    }
+
+    res.json({ onMyWayCount: updated.onMyWayCount });
+  } catch (err) {
+    req.log.error({ err }, "Error incrementing on-my-way count");
+    res.status(500).json({ error: "Could not record that you're on your way." });
   }
 });
 
@@ -553,6 +616,8 @@ router.post("/posts/:id/open-table", async (req, res) => {
       .set({
         openTableAt: existing.openTableAt ?? now,
         openToAllAt: existing.openToAllAt ?? now,
+        openTableStatus: "plenty",
+        openTableUpdatedAt: now,
       })
       .where(eq(foodPostsTable.id, existing.id))
       .returning();
@@ -598,21 +663,54 @@ router.post("/posts/:id/open-table-adjust", async (req, res) => {
       return;
     }
 
-    const addTaken = bodyParsed.data.allGone
-      ? existing.platesRemaining
-      : Math.min(
-          existing.platesRemaining,
-          Math.max(0, bodyParsed.data.decrement ?? 0),
-        );
+    const now = new Date();
+    const isAllGone =
+      Boolean(bodyParsed.data.allGone) ||
+      bodyParsed.data.status === "all_gone";
 
-    await db
-      .update(foodPostsTable)
-      .set({
-        walkInPlatesTaken: (existing.walkInPlatesTaken ?? 0) + addTaken,
-      })
-      .where(eq(foodPostsTable.id, existing.id));
+    if (isAllGone) {
+      await db
+        .update(foodPostsTable)
+        .set({
+          walkInPlatesTaken:
+            (existing.walkInPlatesTaken ?? 0) + existing.platesRemaining,
+          openTableStatus: "all_gone",
+          openTableUpdatedAt: now,
+          onMyWayCount: 0,
+        })
+        .where(eq(foodPostsTable.id, existing.id));
 
-    await recalculatePostStatus(existing.id);
+      await recalculatePostStatus(existing.id);
+    } else if (bodyParsed.data.status) {
+      await db
+        .update(foodPostsTable)
+        .set({
+          openTableStatus: bodyParsed.data.status,
+          openTableUpdatedAt: now,
+        })
+        .where(eq(foodPostsTable.id, existing.id));
+    } else if (
+      bodyParsed.data.decrement !== undefined &&
+      bodyParsed.data.decrement !== null
+    ) {
+      const addTaken = Math.min(
+        existing.platesRemaining,
+        Math.max(0, bodyParsed.data.decrement),
+      );
+      const hitsZero = existing.platesRemaining - addTaken <= 0;
+
+      await db
+        .update(foodPostsTable)
+        .set({
+          walkInPlatesTaken: (existing.walkInPlatesTaken ?? 0) + addTaken,
+          openTableCountUpdated: true,
+          openTableUpdatedAt: now,
+          ...(hitsZero ? { openTableStatus: "all_gone", onMyWayCount: 0 } : {}),
+        })
+        .where(eq(foodPostsTable.id, existing.id));
+
+      await recalculatePostStatus(existing.id);
+    }
 
     const [fresh] = await db
       .select()
@@ -624,7 +722,7 @@ router.post("/posts/:id/open-table-adjust", async (req, res) => {
     res.json(hydrated);
   } catch (err) {
     req.log.error({ err }, "Error adjusting open table plates");
-    res.status(500).json({ error: "Failed to update plates left." });
+    res.status(500).json({ error: "Failed to update open table." });
   }
 });
 

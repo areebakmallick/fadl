@@ -38,6 +38,10 @@ export const foodPostsTable = pgTable("food_posts", {
   status: text("status").notNull().default("available"), // "available" | "partly_claimed" | "fully_claimed" | "picked_up" | "expired"
   openToAllAt: timestamp("open_to_all_at", { withTimezone: true }),
   openTableAt: timestamp("open_table_at", { withTimezone: true }),
+  openTableStatus: text("open_table_status").notNull().default("plenty"), // "plenty" | "running_low" | "almost_gone" | "all_gone"
+  openTableUpdatedAt: timestamp("open_table_updated_at", { withTimezone: true }),
+  openTableCountUpdated: boolean("open_table_count_updated").notNull().default(false),
+  onMyWayCount: integer("on_my_way_count").notNull().default(0),
   walkInPlatesTaken: integer("walk_in_plates_taken").notNull().default(0),
   isSample: boolean("is_sample").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })

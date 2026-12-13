@@ -41,6 +41,7 @@ import type {
   LoginInput,
   NearbyPostsData,
   OkResponse,
+  OnMyWayResponse,
   OpenTableAdjustInput,
   OpenTablesData,
   PostClaimSummary,
@@ -1403,6 +1404,78 @@ export function useListOpenTables<TData = Awaited<ReturnType<typeof listOpenTabl
 
 
 
+
+export const getMarkOpenTableOnMyWayUrl = (id: number,) => {
+
+
+
+
+  return `/api/open-tables/${id}/on-my-way`
+}
+
+/**
+ * @summary Public tap indicating someone is heading to an open table (no login required)
+ */
+export const markOpenTableOnMyWay = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OnMyWayResponse> => {
+
+  return customFetch<OnMyWayResponse>(getMarkOpenTableOnMyWayUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkOpenTableOnMyWayMutationKey = () => ['markOpenTableOnMyWay'] as const;
+
+export const getMarkOpenTableOnMyWayMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markOpenTableOnMyWay>>, TError,MarkOpenTableOnMyWayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markOpenTableOnMyWay>>, TError,MarkOpenTableOnMyWayMutationVariables, TContext> => {
+
+const mutationKey = getMarkOpenTableOnMyWayMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markOpenTableOnMyWay>>, MarkOpenTableOnMyWayMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  markOpenTableOnMyWay(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkOpenTableOnMyWayMutationResult = NonNullable<Awaited<ReturnType<typeof markOpenTableOnMyWay>>>
+
+    export type MarkOpenTableOnMyWayMutationError = ErrorType<ErrorResponse>
+    export type MarkOpenTableOnMyWayMutationVariables = {id: number}
+
+    /** @summary Public tap indicating someone is heading to an open table (no login required) */
+export const useMarkOpenTableOnMyWay = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markOpenTableOnMyWay>>, TError,MarkOpenTableOnMyWayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markOpenTableOnMyWay>>,
+        TError,
+        MarkOpenTableOnMyWayMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkOpenTableOnMyWayMutationOptions(options), queryClient);
+    }
 
 export const getOpenPostToCommunityUrl = (id: number,) => {
 

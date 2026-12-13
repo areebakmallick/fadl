@@ -1,21 +1,69 @@
+import { useState } from "react";
 import { Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Check,
   Clock,
   ExternalLink,
   Heart,
   Leaf,
   MapPin,
+  Navigation,
   RefreshCw,
   UtensilsCrossed,
 } from "lucide-react";
 import {
   useListOpenTables,
+  useMarkOpenTableOnMyWay,
+  getListOpenTablesQueryKey,
   type OpenTablePost,
+  type OpenTableStatus,
 } from "@workspace/api-client-react";
 import { Countdown, Crescent, Stars } from "@/components/brand";
-import { EVENT_LABELS, STORAGE_LABELS, fmtTime, useAuth } from "@/lib/fadl";
+import { useToast } from "@/hooks/use-toast";
+import {
+  EVENT_LABELS,
+  STORAGE_LABELS,
+  errMsg,
+  fmtTime,
+  useAuth,
+  useNow,
+} from "@/lib/fadl";
 import { STORAGE_ICON } from "@/pages/tonight";
+
+const AVAILABILITY_META: Record<
+  OpenTableStatus,
+  { label: string; cls: string; dot: string }
+> = {
+  plenty: {
+    label: "Plenty",
+    cls: "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]",
+    dot: "bg-[hsl(158_55%_36%)]",
+  },
+  running_low: {
+    label: "Running low",
+    cls: "bg-[hsl(42_90%_86%)] text-[hsl(32_75%_26%)]",
+    dot: "bg-[hsl(36_85%_44%)]",
+  },
+  almost_gone: {
+    label: "Almost gone",
+    cls: "bg-[hsl(4_65%_92%)] text-[hsl(4_65%_36%)]",
+    dot: "bg-[hsl(4_65%_46%)]",
+  },
+  all_gone: {
+    label: "All gone",
+    cls: "bg-muted text-muted-foreground",
+    dot: "bg-muted-foreground",
+  },
+};
+
+function formatUpdatedAgo(iso: string, now: number): string {
+  const diffMin = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+  if (diffMin === 0) return "Updated just now";
+  if (diffMin === 1) return "Updated 1 min ago";
+  return `Updated ${diffMin} min ago`;
+}
 
 function mapsDirectionsUrl(
   address: string,
@@ -26,13 +74,63 @@ function mapsDirectionsUrl(
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
 }
 
+function getStorageKey(t: OpenTablePost) {
+  return `fadl_on_my_way_${t.id}_${t.openTableAt}`;
+}
+
+function readOnMyWay(key: string): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const now = useNow();
+  const onMyWayMut = useMarkOpenTableOnMyWay();
+  const storageKey = getStorageKey(t);
+  const [sentOnMyWay, setSentOnMyWay] = useState(() => readOnMyWay(storageKey));
+
   const SIcon = STORAGE_ICON[t.storageMethod];
   const dirUrl = mapsDirectionsUrl(
     t.hostAddress,
     t.hostLatitude,
     t.hostLongitude,
   );
+  const avail = AVAILABILITY_META[t.openTableStatus] ?? AVAILABILITY_META.plenty;
+  const showApproxPlates =
+    t.openTableCountUpdated || t.openTableStatus === "plenty";
+
+  function handleOnMyWay() {
+    if (sentOnMyWay) return;
+    onMyWayMut.mutate(
+      { id: t.id },
+      {
+        onSuccess: () => {
+          try {
+            window.localStorage.setItem(storageKey, "1");
+          } catch {
+            // ignore storage errors
+          }
+          setSentOnMyWay(true);
+          qc.invalidateQueries({ queryKey: getListOpenTablesQueryKey() });
+          toast({
+            title: "Host notified",
+            description: `${t.hostName} knows someone is on their way.`,
+          });
+        },
+        onError: (e) =>
+          toast({
+            title: "Could not send",
+            description: errMsg(e),
+            variant: "destructive",
+          }),
+      },
+    );
+  }
 
   return (
     <article
@@ -70,14 +168,28 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
               {t.dishName}
             </h2>
           </div>
-          <div className="text-right shrink-0">
-            <p
-              data-testid={`open-table-plates-${t.id}`}
-              className="font-num text-2xl font-semibold"
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span
+              data-testid={`open-table-status-${t.id}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${avail.cls}`}
             >
-              {t.platesRemaining}
-            </p>
-            <p className="text-xs text-muted-foreground">plates left</p>
+              <span className={`h-2 w-2 rounded-full ${avail.dot}`} />
+              {avail.label}
+            </span>
+            {showApproxPlates && (
+              <span
+                data-testid={`open-table-plates-${t.id}`}
+                className="font-num text-xs font-semibold text-foreground"
+              >
+                ~{t.platesRemaining} plates left
+              </span>
+            )}
+            <span
+              data-testid={`open-table-updated-${t.id}`}
+              className="text-[11px] text-muted-foreground"
+            >
+              {formatUpdatedAgo(t.openTableUpdatedAt, now)}
+            </span>
           </div>
         </div>
 
@@ -129,16 +241,41 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
           )}
         </div>
 
-        <a
-          href={dirUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid={`link-open-table-directions-${t.id}`}
-          className="tap btn-navy flex w-full min-h-12 items-center justify-center gap-2 text-sm"
-        >
-          <ExternalLink className="h-4 w-4 text-gold" />
-          Get directions
-        </a>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            data-testid={`button-on-my-way-${t.id}`}
+            disabled={sentOnMyWay || onMyWayMut.isPending}
+            onClick={handleOnMyWay}
+            className={`tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${
+              sentOnMyWay
+                ? "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]"
+                : "bg-gold text-[hsl(222_55%_13%)]"
+            }`}
+          >
+            {sentOnMyWay ? (
+              <>
+                <Check className="h-4 w-4" />
+                On my way
+              </>
+            ) : (
+              <>
+                <Navigation className="h-4 w-4" />
+                I'm on my way
+              </>
+            )}
+          </button>
+          <a
+            href={dirUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid={`link-open-table-directions-${t.id}`}
+            className="tap btn-navy flex min-h-12 items-center justify-center gap-1.5 px-3 text-sm"
+          >
+            <ExternalLink className="h-4 w-4 text-gold" />
+            Get directions
+          </a>
+        </div>
       </div>
     </article>
   );

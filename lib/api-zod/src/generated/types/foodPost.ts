@@ -7,6 +7,7 @@
  */
 import type { AllergenTag } from './allergenTag';
 import type { EventType } from './eventType';
+import type { OpenTableStatus } from './openTableStatus';
 import type { PostClaimSummary } from './postClaimSummary';
 import type { PostOfferSummary } from './postOfferSummary';
 import type { PostStatus } from './postStatus';
@@ -39,6 +40,11 @@ export interface FoodPost {
   openToAllAt: string | null;
   /** @nullable */
   openTableAt: string | null;
+  openTableStatus: OpenTableStatus;
+  /** @nullable */
+  openTableUpdatedAt: string | null;
+  openTableCountUpdated: boolean;
+  onMyWayCount: number;
   isSample: boolean;
   createdAt: string;
   claims: PostClaimSummary[];

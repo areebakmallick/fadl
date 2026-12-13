@@ -245,6 +245,10 @@ export const ListMyHostPostsResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -291,6 +295,10 @@ export const ListMyHostPostsResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -351,6 +359,10 @@ export const ListNearbyPostsResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "hostName": zod.string(),
@@ -387,6 +399,10 @@ export const ListNearbyPostsResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "hostName": zod.string(),
@@ -457,6 +473,10 @@ export const CreateFoodPostResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -512,6 +532,10 @@ export const GetFoodPostResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -584,6 +608,10 @@ export const UpdateFoodPostStatusResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -631,12 +659,28 @@ export const ListOpenTablesResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "openTableAt": zod.string(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "hostName": zod.string(),
   "hostType": zod.string().nullable(),
   "hostAddress": zod.string(),
   "hostLatitude": zod.number().nullable(),
   "hostLongitude": zod.number().nullable()
 }))
+})
+
+
+/**
+ * @summary Public tap indicating someone is heading to an open table (no login required)
+ */
+export const MarkOpenTableOnMyWayParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const MarkOpenTableOnMyWayResponse = zod.object({
+  "onMyWayCount": zod.int()
 })
 
 
@@ -668,6 +712,10 @@ export const OpenPostToCommunityResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({
@@ -703,6 +751,7 @@ export const AdjustOpenTablePlatesParams = zod.object({
 })
 
 export const AdjustOpenTablePlatesBody = zod.object({
+  "status": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']).optional(),
   "decrement": zod.int().nullish(),
   "allGone": zod.boolean().optional()
 })
@@ -728,6 +777,10 @@ export const AdjustOpenTablePlatesResponse = zod.object({
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
   "openToAllAt": zod.string().nullable(),
   "openTableAt": zod.string().nullable(),
+  "openTableStatus": zod.enum(['plenty', 'running_low', 'almost_gone', 'all_gone']),
+  "openTableUpdatedAt": zod.string().nullable(),
+  "openTableCountUpdated": zod.boolean(),
+  "onMyWayCount": zod.int(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "claims": zod.array(zod.object({

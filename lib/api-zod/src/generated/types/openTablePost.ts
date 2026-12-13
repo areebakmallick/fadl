@@ -7,6 +7,7 @@
  */
 import type { AllergenTag } from './allergenTag';
 import type { EventType } from './eventType';
+import type { OpenTableStatus } from './openTableStatus';
 import type { StorageMethod } from './storageMethod';
 
 export interface OpenTablePost {
@@ -26,6 +27,10 @@ export interface OpenTablePost {
   /** @nullable */
   photoDataUrl: string | null;
   openTableAt: string;
+  openTableStatus: OpenTableStatus;
+  openTableUpdatedAt: string;
+  openTableCountUpdated: boolean;
+  onMyWayCount: number;
   hostName: string;
   /** @nullable */
   hostType: string | null;

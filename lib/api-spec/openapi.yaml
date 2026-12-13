@@ -353,6 +353,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/OpenTablesData"
 
+  /open-tables/{id}/on-my-way:
+    post:
+      operationId: markOpenTableOnMyWay
+      tags: [posts]
+      summary: Public tap indicating someone is heading to an open table (no login required)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated on-my-way count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnMyWayResponse"
+        "404":
+          description: Open table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /posts/{id}/open-table:
     post:
       operationId: openPostToCommunity
@@ -683,6 +708,18 @@ components:
       type: string
       enum: [nuts, dairy, gluten, eggs, seafood, sesame]
 
+    OpenTableStatus:
+      type: string
+      enum: [plenty, running_low, almost_gone, all_gone]
+
+    OnMyWayResponse:
+      type: object
+      required:
+        - onMyWayCount
+      properties:
+        onMyWayCount:
+          type: integer
+
     PostStatus:
       type: string
       enum: [available, partly_claimed, fully_claimed, picked_up, expired]
@@ -948,6 +985,10 @@ components:
         - status
         - openToAllAt
         - openTableAt
+        - openTableStatus
+        - openTableUpdatedAt
+        - openTableCountUpdated
+        - onMyWayCount
         - isSample
         - createdAt
         - claims
@@ -995,6 +1036,14 @@ components:
           type: ["string", "null"]
         openTableAt:
           type: ["string", "null"]
+        openTableStatus:
+          $ref: "#/components/schemas/OpenTableStatus"
+        openTableUpdatedAt:
+          type: ["string", "null"]
+        openTableCountUpdated:
+          type: boolean
+        onMyWayCount:
+          type: integer
         isSample:
           type: boolean
         createdAt:
@@ -1031,6 +1080,10 @@ components:
         - status
         - openToAllAt
         - openTableAt
+        - openTableStatus
+        - openTableUpdatedAt
+        - openTableCountUpdated
+        - onMyWayCount
         - isSample
         - createdAt
         - hostName
@@ -1088,6 +1141,14 @@ components:
           type: ["string", "null"]
         openTableAt:
           type: ["string", "null"]
+        openTableStatus:
+          $ref: "#/components/schemas/OpenTableStatus"
+        openTableUpdatedAt:
+          type: ["string", "null"]
+        openTableCountUpdated:
+          type: boolean
+        onMyWayCount:
+          type: integer
         isSample:
           type: boolean
         createdAt:
@@ -1186,6 +1247,8 @@ components:
     OpenTableAdjustInput:
       type: object
       properties:
+        status:
+          $ref: "#/components/schemas/OpenTableStatus"
         decrement:
           type: ["integer", "null"]
         allGone:
@@ -1208,6 +1271,10 @@ components:
         - pickupNotes
         - photoDataUrl
         - openTableAt
+        - openTableStatus
+        - openTableUpdatedAt
+        - openTableCountUpdated
+        - onMyWayCount
         - hostName
         - hostType
         - hostAddress
@@ -1244,6 +1311,14 @@ components:
           type: ["string", "null"]
         openTableAt:
           type: string
+        openTableStatus:
+          $ref: "#/components/schemas/OpenTableStatus"
+        openTableUpdatedAt:
+          type: string
+        openTableCountUpdated:
+          type: boolean
+        onMyWayCount:
+          type: integer
         hostName:
           type: string
         hostType:
