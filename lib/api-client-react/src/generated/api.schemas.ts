@@ -202,6 +202,45 @@ export interface GeocodeResult {
   cached: boolean;
 }
 
+export type PostClaimSummaryStatus = typeof PostClaimSummaryStatus[keyof typeof PostClaimSummaryStatus];
+
+
+export const PostClaimSummaryStatus = {
+  claimed: 'claimed',
+  picked_up: 'picked_up',
+  cancelled: 'cancelled',
+} as const;
+
+export interface PostClaimSummary {
+  id: number;
+  receiverId: number;
+  receiverName: string;
+  receiverVerified: boolean;
+  platesClaimed: number;
+  pickupCode: string;
+  status: PostClaimSummaryStatus;
+  claimedAt: string;
+}
+
+export type PostOfferSummaryStatus = typeof PostOfferSummaryStatus[keyof typeof PostOfferSummaryStatus];
+
+
+export const PostOfferSummaryStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  declined: 'declined',
+  expired: 'expired',
+} as const;
+
+export interface PostOfferSummary {
+  id: number;
+  receiverId: number;
+  receiverName: string;
+  offeredPlates: number;
+  status: PostOfferSummaryStatus;
+  exclusiveUntil: string;
+}
+
 export interface FoodPost {
   id: number;
   hostId: number;
@@ -224,8 +263,12 @@ export interface FoodPost {
   /** @nullable */
   photoDataUrl: string | null;
   status: PostStatus;
+  /** @nullable */
+  openToAllAt: string | null;
   isSample: boolean;
   createdAt: string;
+  claims: PostClaimSummary[];
+  pendingOffers: PostOfferSummary[];
 }
 
 export interface NearbyFoodPost {
@@ -250,6 +293,8 @@ export interface NearbyFoodPost {
   /** @nullable */
   photoDataUrl: string | null;
   status: PostStatus;
+  /** @nullable */
+  openToAllAt: string | null;
   isSample: boolean;
   createdAt: string;
   hostName: string;
@@ -265,6 +310,12 @@ export interface NearbyFoodPost {
   /** @nullable */
   distanceKm: number | null;
   withinRange: boolean;
+  /** @nullable */
+  offerId: number | null;
+  /** @nullable */
+  offeredPlates: number | null;
+  /** @nullable */
+  offerExpiresAt: string | null;
 }
 
 export interface FoodPostInput {
@@ -314,10 +365,93 @@ export interface HostDashboardData {
 }
 
 export interface NearbyPostsData {
+  exclusiveOffers: NearbyFoodPost[];
   posts: NearbyFoodPost[];
   /** @nullable */
   receiverMaxDistanceKm: number | null;
   receiverVerified: boolean;
+}
+
+export interface StandingClaim {
+  id: number;
+  receiverId: number;
+  active: boolean;
+  maxPlates: number;
+  pickupWithinMinutes: number;
+  maxDistanceKm: number;
+  excludeAllergens: AllergenTag[];
+  eventTypes: EventType[];
+  halalOnly: boolean;
+  vegetarianOnly: boolean;
+  updatedAt: string;
+}
+
+export interface StandingClaimResponse {
+  standingClaim: StandingClaim | null;
+}
+
+export interface StandingClaimInput {
+  active: boolean;
+  /**
+     * @minimum 1
+     * @maximum 500
+     */
+  maxPlates: number;
+  /**
+     * @minimum 5
+     * @maximum 240
+     */
+  pickupWithinMinutes: number;
+  /**
+     * @minimum 0.5
+     * @maximum 100
+     */
+  maxDistanceKm: number;
+  excludeAllergens: AllergenTag[];
+  eventTypes: EventType[];
+  halalOnly: boolean;
+  vegetarianOnly: boolean;
+}
+
+export interface ClaimInput {
+  /** @minimum 1 */
+  platesClaimed: number;
+}
+
+export type ReceiverClaimStatus = typeof ReceiverClaimStatus[keyof typeof ReceiverClaimStatus];
+
+
+export const ReceiverClaimStatus = {
+  claimed: 'claimed',
+  picked_up: 'picked_up',
+  cancelled: 'cancelled',
+} as const;
+
+export interface ReceiverClaim {
+  id: number;
+  postId: number;
+  dishName: string;
+  eventType: EventType;
+  /** @nullable */
+  photoDataUrl: string | null;
+  platesClaimed: number;
+  pickupCode: string;
+  status: ReceiverClaimStatus;
+  claimedAt: string;
+  pickupDeadline: string;
+  storageMethod: StorageMethod;
+  hostName: string;
+  hostAddress: string;
+  hostContactName: string;
+  hostContactPhone: string;
+  /** @nullable */
+  hostLatitude: number | null;
+  /** @nullable */
+  hostLongitude: number | null;
+  /** @nullable */
+  pickupNotes: string | null;
+  /** @nullable */
+  distanceKm: number | null;
 }
 
 export type GeocodeAddressParams = {

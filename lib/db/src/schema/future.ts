@@ -4,25 +4,27 @@ import {
   text,
   integer,
   boolean,
+  doublePrecision,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { usersTable } from "./users";
 import { foodPostsTable } from "./posts";
 
-/**
- * Extension tables designed so later phases (standing claims, 10-minute auto-offer
- * waterfall, one-tap claims with 4-digit pickup codes, and nightly waste logs)
- * plug directly into the existing users and food_posts tables without breaking changes.
- */
-
 export const standingClaimsTable = pgTable("standing_claims", {
   id: serial("id").primaryKey(),
   receiverId: integer("receiver_id")
     .notNull()
+    .unique()
     .references(() => usersTable.id, { onDelete: "cascade" }),
-  minPlates: integer("min_plates").notNull().default(10),
-  maxPlates: integer("max_plates"),
+  minPlates: integer("min_plates").notNull().default(1),
+  maxPlates: integer("max_plates").notNull().default(30),
+  pickupWithinMinutes: integer("pickup_within_minutes").notNull().default(30),
+  maxDistanceKm: doublePrecision("max_distance_km").notNull().default(5),
+  excludeAllergens: text("exclude_allergens")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   eventTypes: text("event_types")
     .array()
     .notNull()
@@ -31,6 +33,9 @@ export const standingClaimsTable = pgTable("standing_claims", {
   vegetarianOnly: boolean("vegetarian_only").notNull().default(false),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
@@ -43,6 +48,8 @@ export const foodOffersTable = pgTable("food_offers", {
   receiverId: integer("receiver_id")
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
+  offeredPlates: integer("offered_plates").notNull().default(10),
+  distanceKm: doublePrecision("distance_km"),
   status: text("status").notNull().default("pending"), // "pending" | "accepted" | "declined" | "expired"
   exclusiveUntil: timestamp("exclusive_until", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -82,3 +89,7 @@ export const nightlyWasteLogsTable = pgTable("nightly_waste_logs", {
     .notNull()
     .defaultNow(),
 });
+
+export type StandingClaimRow = typeof standingClaimsTable.$inferSelect;
+export type FoodOfferRow = typeof foodOffersTable.$inferSelect;
+export type FoodClaimRow = typeof foodClaimsTable.$inferSelect;

@@ -1,20 +1,52 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { db, foodPostsTable, usersTable, type FoodPostRow } from "@workspace/db";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import {
+  db,
+  foodClaimsTable,
+  foodOffersTable,
+  foodPostsTable,
+  usersTable,
+  type FoodPostRow,
+} from "@workspace/db";
 import {
   CreateFoodPostBody,
   GetFoodPostParams,
   DeleteFoodPostParams,
   UpdateFoodPostStatusParams,
   UpdateFoodPostStatusBody,
+  SkipOfferWaitParams,
 } from "@workspace/api-zod";
 import { getSessionUser } from "../lib/auth";
-import { expireOverduePosts } from "../lib/expiration";
+import { processWaterfallTimers, runAutoOfferWaterfall } from "../lib/waterfall";
 import { haversineKm } from "../lib/geo";
 
 const router: IRouter = Router();
 
-function serializePost(row: FoodPostRow) {
+interface ClaimSummary {
+  id: number;
+  receiverId: number;
+  receiverName: string;
+  receiverVerified: boolean;
+  platesClaimed: number;
+  pickupCode: string;
+  status: "claimed" | "picked_up" | "cancelled";
+  claimedAt: string;
+}
+
+interface OfferSummary {
+  id: number;
+  receiverId: number;
+  receiverName: string;
+  offeredPlates: number;
+  status: "pending" | "accepted" | "declined" | "expired";
+  exclusiveUntil: string;
+}
+
+function serializePost(
+  row: FoodPostRow,
+  claims: ClaimSummary[] = [],
+  pendingOffers: OfferSummary[] = [],
+) {
   return {
     id: row.id,
     hostId: row.hostId,
@@ -50,9 +82,81 @@ function serializePost(row: FoodPostRow) {
       | "fully_claimed"
       | "picked_up"
       | "expired",
+    openToAllAt: row.openToAllAt ? row.openToAllAt.toISOString() : null,
     isSample: row.isSample,
     createdAt: row.createdAt.toISOString(),
+    claims,
+    pendingOffers,
   };
+}
+
+async function hydratePostsForHost(rows: FoodPostRow[]) {
+  if (rows.length === 0) return [];
+  const postIds = rows.map((r) => r.id);
+
+  const [claimRows, offerRows] = await Promise.all([
+    db
+      .select({
+        claim: foodClaimsTable,
+        receiverName: usersTable.organizationName,
+        receiverVerified: usersTable.verified,
+      })
+      .from(foodClaimsTable)
+      .innerJoin(usersTable, eq(foodClaimsTable.receiverId, usersTable.id))
+      .where(inArray(foodClaimsTable.postId, postIds))
+      .orderBy(desc(foodClaimsTable.claimedAt)),
+    db
+      .select({
+        offer: foodOffersTable,
+        receiverName: usersTable.organizationName,
+      })
+      .from(foodOffersTable)
+      .innerJoin(usersTable, eq(foodOffersTable.receiverId, usersTable.id))
+      .where(
+        and(
+          inArray(foodOffersTable.postId, postIds),
+          eq(foodOffersTable.status, "pending"),
+        ),
+      ),
+  ]);
+
+  const claimsByPost = new Map<number, ClaimSummary[]>();
+  for (const r of claimRows) {
+    const arr = claimsByPost.get(r.claim.postId) ?? [];
+    arr.push({
+      id: r.claim.id,
+      receiverId: r.claim.receiverId,
+      receiverName: r.receiverName,
+      receiverVerified: r.receiverVerified,
+      platesClaimed: r.claim.platesClaimed,
+      pickupCode: r.claim.pickupCode,
+      status: r.claim.status as "claimed" | "picked_up" | "cancelled",
+      claimedAt: r.claim.claimedAt.toISOString(),
+    });
+    claimsByPost.set(r.claim.postId, arr);
+  }
+
+  const offersByPost = new Map<number, OfferSummary[]>();
+  for (const r of offerRows) {
+    const arr = offersByPost.get(r.offer.postId) ?? [];
+    arr.push({
+      id: r.offer.id,
+      receiverId: r.offer.receiverId,
+      receiverName: r.receiverName,
+      offeredPlates: r.offer.offeredPlates,
+      status: r.offer.status as "pending" | "accepted" | "declined" | "expired",
+      exclusiveUntil: r.offer.exclusiveUntil.toISOString(),
+    });
+    offersByPost.set(r.offer.postId, arr);
+  }
+
+  return rows.map((row) =>
+    serializePost(
+      row,
+      claimsByPost.get(row.id) ?? [],
+      offersByPost.get(row.id) ?? [],
+    ),
+  );
 }
 
 router.get("/posts/mine", async (req, res) => {
@@ -63,7 +167,7 @@ router.get("/posts/mine", async (req, res) => {
   }
 
   try {
-    await expireOverduePosts();
+    await processWaterfallTimers();
 
     const rows = await db
       .select()
@@ -71,14 +175,16 @@ router.get("/posts/mine", async (req, res) => {
       .where(eq(foodPostsTable.hostId, user.id))
       .orderBy(desc(foodPostsTable.createdAt));
 
+    const hydrated = await hydratePostsForHost(rows);
     const nowMs = Date.now();
     const eighteenHoursAgo = nowMs - 18 * 60 * 60 * 1000;
 
-    const tonightPosts: ReturnType<typeof serializePost>[] = [];
-    const pastPosts: ReturnType<typeof serializePost>[] = [];
+    const tonightPosts: typeof hydrated = [];
+    const pastPosts: typeof hydrated = [];
 
-    for (const row of rows) {
-      const serialized = serializePost(row);
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const post = hydrated[i];
       const isRecentNonSample =
         !row.isSample &&
         (row.createdAt.getTime() >= eighteenHoursAgo ||
@@ -88,9 +194,9 @@ router.get("/posts/mine", async (req, res) => {
           row.status === "fully_claimed");
 
       if (isRecentNonSample) {
-        tonightPosts.push(serialized);
+        tonightPosts.push(post);
       } else {
-        pastPosts.push(serialized);
+        pastPosts.push(post);
       }
     }
 
@@ -126,8 +232,9 @@ router.get("/posts/nearby", async (req, res) => {
   }
 
   try {
-    await expireOverduePosts();
+    await processWaterfallTimers();
 
+    // Never include host's own posts
     const rows = await db
       .select({
         post: foodPostsTable,
@@ -136,13 +243,32 @@ router.get("/posts/nearby", async (req, res) => {
       .from(foodPostsTable)
       .innerJoin(usersTable, eq(foodPostsTable.hostId, usersTable.id))
       .where(
-        inArray(foodPostsTable.status, ["available", "partly_claimed"]),
+        and(
+          inArray(foodPostsTable.status, ["available", "partly_claimed"]),
+          ne(foodPostsTable.hostId, user.id),
+        ),
       )
       .orderBy(foodPostsTable.pickupDeadline);
 
+    const myPendingOffers = await db
+      .select()
+      .from(foodOffersTable)
+      .where(
+        and(
+          eq(foodOffersTable.receiverId, user.id),
+          eq(foodOffersTable.status, "pending"),
+        ),
+      );
+
+    const offerByPostId = new Map(myPendingOffers.map((o) => [o.postId, o]));
     const maxDist = user.maxTravelDistanceKm ?? null;
 
-    const posts = rows.map(({ post, host }) => {
+    const exclusiveOffers = [];
+    const openPosts = [];
+
+    for (const { post, host } of rows) {
+      if (post.platesRemaining <= 0) continue;
+
       let distanceKm: number | null = null;
       if (
         user.latitude !== null &&
@@ -161,8 +287,10 @@ router.get("/posts/nearby", async (req, res) => {
       const withinRange =
         distanceKm === null || maxDist === null ? true : distanceKm <= maxDist;
 
-      return {
-        ...serializePost(post),
+      const myOffer = offerByPostId.get(post.id);
+      const base = serializePost(post);
+      const nearbyItem = {
+        ...base,
         hostName: host.organizationName,
         hostType: host.hostType ?? null,
         hostAddress: host.address,
@@ -172,18 +300,36 @@ router.get("/posts/nearby", async (req, res) => {
         hostLongitude: host.longitude ?? null,
         distanceKm,
         withinRange,
+        offerId: myOffer ? myOffer.id : null,
+        offeredPlates: myOffer
+          ? Math.min(myOffer.offeredPlates, post.platesRemaining)
+          : null,
+        offerExpiresAt: myOffer ? myOffer.exclusiveUntil.toISOString() : null,
       };
-    });
 
-    posts.sort((a, b) => {
+      if (myOffer) {
+        exclusiveOffers.push(nearbyItem);
+      } else if (post.openToAllAt !== null) {
+        openPosts.push(nearbyItem);
+      }
+    }
+
+    const byDistance = (
+      a: { distanceKm: number | null },
+      b: { distanceKm: number | null },
+    ) => {
       if (a.distanceKm !== null && b.distanceKm !== null) {
         return a.distanceKm - b.distanceKm;
       }
       return 0;
-    });
+    };
+
+    exclusiveOffers.sort(byDistance);
+    openPosts.sort(byDistance);
 
     res.json({
-      posts,
+      exclusiveOffers,
+      posts: openPosts,
       receiverMaxDistanceKm: maxDist,
       receiverVerified: user.verified,
     });
@@ -265,6 +411,7 @@ router.post("/posts", async (req, res) => {
         safetyAllergensListed: data.safetyAllergensListed,
         safetyAuthorizedToDonate: data.safetyAuthorizedToDonate,
         status: initialStatus,
+        openToAllAt: null,
         isSample: false,
       })
       .returning();
@@ -276,10 +423,74 @@ router.post("/posts", async (req, res) => {
         .where(eq(usersTable.id, user.id));
     }
 
-    res.status(201).json(serializePost(created));
+    if (initialStatus === "available") {
+      await runAutoOfferWaterfall(created, user);
+    }
+
+    const [fresh] = await db
+      .select()
+      .from(foodPostsTable)
+      .where(eq(foodPostsTable.id, created.id))
+      .limit(1);
+
+    const [hydrated] = await hydratePostsForHost([fresh ?? created]);
+    res.status(201).json(hydrated);
   } catch (err) {
     req.log.error({ err }, "Error creating food post");
     res.status(500).json({ error: "Failed to publish food post." });
+  }
+});
+
+router.post("/posts/:id/skip-wait", async (req, res) => {
+  const user = await getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Please sign in first." });
+    return;
+  }
+
+  const parsed = SkipOfferWaitParams.safeParse({ id: Number(req.params.id) });
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid post ID." });
+    return;
+  }
+
+  try {
+    const existing = await db
+      .select()
+      .from(foodPostsTable)
+      .where(
+        and(
+          eq(foodPostsTable.id, parsed.data.id),
+          eq(foodPostsTable.hostId, user.id),
+        ),
+      )
+      .limit(1);
+
+    if (!existing[0]) {
+      res.status(404).json({ error: "Food post not found." });
+      return;
+    }
+
+    const now = new Date();
+    await db
+      .update(foodOffersTable)
+      .set({ status: "expired" })
+      .where(
+        and(
+          eq(foodOffersTable.postId, existing[0].id),
+          eq(foodOffersTable.status, "pending"),
+        ),
+      );
+
+    await db
+      .update(foodPostsTable)
+      .set({ openToAllAt: now })
+      .where(eq(foodPostsTable.id, existing[0].id));
+
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "Error skipping offer wait");
+    res.status(500).json({ error: "Failed to open post to all receivers." });
   }
 });
 
@@ -297,7 +508,7 @@ router.get("/posts/:id", async (req, res) => {
   }
 
   try {
-    await expireOverduePosts();
+    await processWaterfallTimers();
     const rows = await db
       .select()
       .from(foodPostsTable)
@@ -309,7 +520,8 @@ router.get("/posts/:id", async (req, res) => {
       return;
     }
 
-    res.json(serializePost(rows[0]));
+    const [hydrated] = await hydratePostsForHost([rows[0]]);
+    res.json(hydrated);
   } catch (err) {
     req.log.error({ err }, "Error fetching food post");
     res.status(500).json({ error: "Failed to load food post." });
@@ -365,7 +577,20 @@ router.patch("/posts/:id/status", async (req, res) => {
       .where(eq(foodPostsTable.id, existing[0].id))
       .returning();
 
-    res.json(serializePost(updated));
+    if (bodyParsed.data.status === "picked_up") {
+      await db
+        .update(foodClaimsTable)
+        .set({ status: "picked_up", pickedUpAt: new Date() })
+        .where(
+          and(
+            eq(foodClaimsTable.postId, existing[0].id),
+            eq(foodClaimsTable.status, "claimed"),
+          ),
+        );
+    }
+
+    const [hydrated] = await hydratePostsForHost([updated]);
+    res.json(hydrated);
   } catch (err) {
     req.log.error({ err }, "Error updating food post status");
     res.status(500).json({ error: "Failed to update post status." });

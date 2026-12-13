@@ -16,6 +16,8 @@ tags:
     description: Address geocoding via Nominatim with caching
   - name: posts
     description: Leftover food posts and host/receiver feeds
+  - name: receiving
+    description: Standing claims, exclusive offers, and food claims
 paths:
   /healthz:
     get:
@@ -194,7 +196,7 @@ paths:
     get:
       operationId: listMyHostPosts
       tags: [posts]
-      summary: Get the host's Tonight dashboard posts, past posts, and saved pickup notes
+      summary: Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes
       responses:
         "200":
           description: Host dashboard data
@@ -213,10 +215,10 @@ paths:
     get:
       operationId: listNearbyPosts
       tags: [posts]
-      summary: List active leftover food posts for receivers, with distance from receiver location
+      summary: List exclusive offers and open leftover food posts for receivers
       responses:
         "200":
-          description: Nearby food posts for Find food view
+          description: Nearby food posts and exclusive offers for Find food view
           content:
             application/json:
               schema:
@@ -232,7 +234,7 @@ paths:
     post:
       operationId: createFoodPost
       tags: [posts]
-      summary: Create a new leftover food post as a host
+      summary: Create a new leftover food post as a host (triggers auto-offer waterfall)
       requestBody:
         required: true
         content:
@@ -333,6 +335,150 @@ paths:
                 $ref: "#/components/schemas/FoodPost"
         "404":
           description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/{id}/skip-wait:
+    post:
+      operationId: skipOfferWait
+      tags: [posts]
+      summary: Demo helper to end the 10-minute exclusive offer window immediately and open post to all receivers
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post opened to all receivers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /posts/{id}/claim:
+    post:
+      operationId: claimFoodPost
+      tags: [receiving]
+      summary: Claim plates from an offered or open food post and generate a 4-digit pickup code
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimInput"
+      responses:
+        "201":
+          description: Claim created with pickup code and directions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiverClaim"
+        "400":
+          description: Invalid claim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /offers/{id}/decline:
+    post:
+      operationId: declineOffer
+      tags: [receiving]
+      summary: Decline an exclusive offer and open unclaimed plates to other receivers
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Offer declined
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Offer not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /standing-claim:
+    get:
+      operationId: getMyStandingClaim
+      tags: [receiving]
+      summary: Get the current receiver's standing claim settings
+      responses:
+        "200":
+          description: Standing claim state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandingClaimResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: upsertStandingClaim
+      tags: [receiving]
+      summary: Create or update the current receiver's standing claim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StandingClaimInput"
+      responses:
+        "200":
+          description: Saved standing claim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandingClaim"
+        "400":
+          description: Invalid standing claim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /claims/mine:
+    get:
+      operationId: listMyClaims
+      tags: [receiving]
+      summary: List the current receiver's claimed pickups ("My pickups")
+      responses:
+        "200":
+          description: Receiver claims list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReceiverClaim"
+        "401":
+          description: Not authenticated
           content:
             application/json:
               schema:
@@ -568,6 +714,60 @@ components:
         cached:
           type: boolean
 
+    PostClaimSummary:
+      type: object
+      required:
+        - id
+        - receiverId
+        - receiverName
+        - receiverVerified
+        - platesClaimed
+        - pickupCode
+        - status
+        - claimedAt
+      properties:
+        id:
+          type: integer
+        receiverId:
+          type: integer
+        receiverName:
+          type: string
+        receiverVerified:
+          type: boolean
+        platesClaimed:
+          type: integer
+        pickupCode:
+          type: string
+        status:
+          type: string
+          enum: [claimed, picked_up, cancelled]
+        claimedAt:
+          type: string
+
+    PostOfferSummary:
+      type: object
+      required:
+        - id
+        - receiverId
+        - receiverName
+        - offeredPlates
+        - status
+        - exclusiveUntil
+      properties:
+        id:
+          type: integer
+        receiverId:
+          type: integer
+        receiverName:
+          type: string
+        offeredPlates:
+          type: integer
+        status:
+          type: string
+          enum: [pending, accepted, declined, expired]
+        exclusiveUntil:
+          type: string
+
     FoodPost:
       type: object
       required:
@@ -589,8 +789,11 @@ components:
         - pickupNotes
         - photoDataUrl
         - status
+        - openToAllAt
         - isSample
         - createdAt
+        - claims
+        - pendingOffers
       properties:
         id:
           type: integer
@@ -630,10 +833,20 @@ components:
           type: ["string", "null"]
         status:
           $ref: "#/components/schemas/PostStatus"
+        openToAllAt:
+          type: ["string", "null"]
         isSample:
           type: boolean
         createdAt:
           type: string
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostClaimSummary"
+        pendingOffers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostOfferSummary"
 
     NearbyFoodPost:
       type: object
@@ -656,6 +869,7 @@ components:
         - pickupNotes
         - photoDataUrl
         - status
+        - openToAllAt
         - isSample
         - createdAt
         - hostName
@@ -667,6 +881,9 @@ components:
         - hostLongitude
         - distanceKm
         - withinRange
+        - offerId
+        - offeredPlates
+        - offerExpiresAt
       properties:
         id:
           type: integer
@@ -706,6 +923,8 @@ components:
           type: ["string", "null"]
         status:
           $ref: "#/components/schemas/PostStatus"
+        openToAllAt:
+          type: ["string", "null"]
         isSample:
           type: boolean
         createdAt:
@@ -728,6 +947,12 @@ components:
           type: ["number", "null"]
         withinRange:
           type: boolean
+        offerId:
+          type: ["integer", "null"]
+        offeredPlates:
+          type: ["integer", "null"]
+        offerExpiresAt:
+          type: ["string", "null"]
 
     FoodPostInput:
       type: object
@@ -836,10 +1061,15 @@ components:
     NearbyPostsData:
       type: object
       required:
+        - exclusiveOffers
         - posts
         - receiverMaxDistanceKm
         - receiverVerified
       properties:
+        exclusiveOffers:
+          type: array
+          items:
+            $ref: "#/components/schemas/NearbyFoodPost"
         posts:
           type: array
           items:
@@ -848,3 +1078,166 @@ components:
           type: ["number", "null"]
         receiverVerified:
           type: boolean
+
+    StandingClaim:
+      type: object
+      required:
+        - id
+        - receiverId
+        - active
+        - maxPlates
+        - pickupWithinMinutes
+        - maxDistanceKm
+        - excludeAllergens
+        - eventTypes
+        - halalOnly
+        - vegetarianOnly
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        receiverId:
+          type: integer
+        active:
+          type: boolean
+        maxPlates:
+          type: integer
+        pickupWithinMinutes:
+          type: integer
+        maxDistanceKm:
+          type: number
+        excludeAllergens:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenTag"
+        eventTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventType"
+        halalOnly:
+          type: boolean
+        vegetarianOnly:
+          type: boolean
+        updatedAt:
+          type: string
+
+    StandingClaimResponse:
+      type: object
+      required:
+        - standingClaim
+      properties:
+        standingClaim:
+          oneOf:
+            - $ref: "#/components/schemas/StandingClaim"
+            - type: "null"
+
+    StandingClaimInput:
+      type: object
+      required:
+        - active
+        - maxPlates
+        - pickupWithinMinutes
+        - maxDistanceKm
+        - excludeAllergens
+        - eventTypes
+        - halalOnly
+        - vegetarianOnly
+      properties:
+        active:
+          type: boolean
+        maxPlates:
+          type: integer
+          minimum: 1
+          maximum: 500
+        pickupWithinMinutes:
+          type: integer
+          minimum: 5
+          maximum: 240
+        maxDistanceKm:
+          type: number
+          minimum: 0.5
+          maximum: 100
+        excludeAllergens:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenTag"
+        eventTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventType"
+        halalOnly:
+          type: boolean
+        vegetarianOnly:
+          type: boolean
+
+    ClaimInput:
+      type: object
+      required:
+        - platesClaimed
+      properties:
+        platesClaimed:
+          type: integer
+          minimum: 1
+
+    ReceiverClaim:
+      type: object
+      required:
+        - id
+        - postId
+        - dishName
+        - eventType
+        - photoDataUrl
+        - platesClaimed
+        - pickupCode
+        - status
+        - claimedAt
+        - pickupDeadline
+        - storageMethod
+        - hostName
+        - hostAddress
+        - hostContactName
+        - hostContactPhone
+        - hostLatitude
+        - hostLongitude
+        - pickupNotes
+        - distanceKm
+      properties:
+        id:
+          type: integer
+        postId:
+          type: integer
+        dishName:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        photoDataUrl:
+          type: ["string", "null"]
+        platesClaimed:
+          type: integer
+        pickupCode:
+          type: string
+        status:
+          type: string
+          enum: [claimed, picked_up, cancelled]
+        claimedAt:
+          type: string
+        pickupDeadline:
+          type: string
+        storageMethod:
+          $ref: "#/components/schemas/StorageMethod"
+        hostName:
+          type: string
+        hostAddress:
+          type: string
+        hostContactName:
+          type: string
+        hostContactPhone:
+          type: string
+        hostLatitude:
+          type: ["number", "null"]
+        hostLongitude:
+          type: ["number", "null"]
+        pickupNotes:
+          type: ["string", "null"]
+        distanceKm:
+          type: ["number", "null"]

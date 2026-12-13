@@ -8,6 +8,7 @@
 import type { NearbyFoodPost } from './nearbyFoodPost';
 
 export interface NearbyPostsData {
+  exclusiveOffers: NearbyFoodPost[];
   posts: NearbyFoodPost[];
   /** @nullable */
   receiverMaxDistanceKm: number | null;

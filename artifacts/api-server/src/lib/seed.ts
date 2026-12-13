@@ -1,5 +1,11 @@
 import { eq, and } from "drizzle-orm";
-import { db, usersTable, foodPostsTable, geocodeCacheTable } from "@workspace/db";
+import {
+  db,
+  usersTable,
+  foodPostsTable,
+  geocodeCacheTable,
+  standingClaimsTable,
+} from "@workspace/db";
 import { hashPassword } from "./auth";
 import { logger } from "./logger";
 
@@ -272,6 +278,44 @@ export async function seedDemoData(): Promise<void> {
         ]);
         logger.info("Seeded 1 sample past post for Campus MSA");
       }
+    }
+
+    // Seed active standing claims for Beaverbrook Shelter and Campus MSA
+    const shelterId = accountIds["shelter"];
+    if (shelterId) {
+      await db
+        .insert(standingClaimsTable)
+        .values({
+          receiverId: shelterId,
+          active: true,
+          minPlates: 1,
+          maxPlates: 30,
+          pickupWithinMinutes: 20,
+          maxDistanceKm: 5,
+          excludeAllergens: [],
+          eventTypes: [],
+          halalOnly: false,
+          vegetarianOnly: false,
+        })
+        .onConflictDoNothing({ target: standingClaimsTable.receiverId });
+    }
+
+    if (msaId) {
+      await db
+        .insert(standingClaimsTable)
+        .values({
+          receiverId: msaId,
+          active: true,
+          minPlates: 1,
+          maxPlates: 20,
+          pickupWithinMinutes: 30,
+          maxDistanceKm: 8,
+          excludeAllergens: [],
+          eventTypes: [],
+          halalOnly: false,
+          vegetarianOnly: false,
+        })
+        .onConflictDoNothing({ target: standingClaimsTable.receiverId });
     }
   } catch (err) {
     logger.error({ err }, "Failed seeding demo data");

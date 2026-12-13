@@ -5,6 +5,8 @@ import {
   getGetCurrentUserQueryKey,
   getListMyHostPostsQueryKey,
   getListNearbyPostsQueryKey,
+  getGetMyStandingClaimQueryKey,
+  getListMyClaimsQueryKey,
 } from "@workspace/api-client-react";
 import type { PostStatus } from "@workspace/api-client-react";
 
@@ -19,6 +21,8 @@ export function useRefreshSession() {
     await qc.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
     qc.invalidateQueries({ queryKey: getListMyHostPostsQueryKey() });
     qc.invalidateQueries({ queryKey: getListNearbyPostsQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetMyStandingClaimQueryKey() });
+    qc.invalidateQueries({ queryKey: getListMyClaimsQueryKey() });
   };
 }
 

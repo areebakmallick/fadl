@@ -26,6 +26,7 @@ import type {
 
 import type {
   AuthSession,
+  ClaimInput,
   DemoLoginInput,
   ErrorResponse,
   FoodPost,
@@ -39,7 +40,11 @@ import type {
   NearbyPostsData,
   OkResponse,
   ProfileUpdate,
+  ReceiverClaim,
   RegisterInput,
+  StandingClaim,
+  StandingClaimInput,
+  StandingClaimResponse,
   UserProfile
 } from './api.schemas';
 
@@ -782,7 +787,7 @@ export const getListMyHostPostsUrl = () => {
 }
 
 /**
- * @summary Get the host's Tonight dashboard posts, past posts, and saved pickup notes
+ * @summary Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes
  */
 export const listMyHostPosts = async ( options?: Parameters<typeof customFetch>[1]): Promise<HostDashboardData> => {
 
@@ -828,7 +833,7 @@ export type ListMyHostPostsQueryResult = NonNullable<Awaited<ReturnType<typeof l
 export type ListMyHostPostsQueryError = ErrorType<ErrorResponse>
 
 
-/** @summary Get the host's Tonight dashboard posts, past posts, and saved pickup notes */
+/** @summary Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes */
 export function useListMyHostPosts<TData = Awaited<ReturnType<typeof listMyHostPosts>>, TError = ErrorType<ErrorResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHostPosts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -839,7 +844,7 @@ export function useListMyHostPosts<TData = Awaited<ReturnType<typeof listMyHostP
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get the host's Tonight dashboard posts, past posts, and saved pickup notes */
+/** @summary Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes */
 export function useListMyHostPosts<TData = Awaited<ReturnType<typeof listMyHostPosts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHostPosts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -850,12 +855,12 @@ export function useListMyHostPosts<TData = Awaited<ReturnType<typeof listMyHostP
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get the host's Tonight dashboard posts, past posts, and saved pickup notes */
+/** @summary Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes */
 export function useListMyHostPosts<TData = Awaited<ReturnType<typeof listMyHostPosts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHostPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get the host's Tonight dashboard posts, past posts, and saved pickup notes */
+/** @summary Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes */
 export function useListMyHostPosts<TData = Awaited<ReturnType<typeof listMyHostPosts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHostPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -883,7 +888,7 @@ export const getListNearbyPostsUrl = () => {
 }
 
 /**
- * @summary List active leftover food posts for receivers, with distance from receiver location
+ * @summary List exclusive offers and open leftover food posts for receivers
  */
 export const listNearbyPosts = async ( options?: Parameters<typeof customFetch>[1]): Promise<NearbyPostsData> => {
 
@@ -929,7 +934,7 @@ export type ListNearbyPostsQueryResult = NonNullable<Awaited<ReturnType<typeof l
 export type ListNearbyPostsQueryError = ErrorType<ErrorResponse>
 
 
-/** @summary List active leftover food posts for receivers, with distance from receiver location */
+/** @summary List exclusive offers and open leftover food posts for receivers */
 export function useListNearbyPosts<TData = Awaited<ReturnType<typeof listNearbyPosts>>, TError = ErrorType<ErrorResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNearbyPosts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -940,7 +945,7 @@ export function useListNearbyPosts<TData = Awaited<ReturnType<typeof listNearbyP
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List active leftover food posts for receivers, with distance from receiver location */
+/** @summary List exclusive offers and open leftover food posts for receivers */
 export function useListNearbyPosts<TData = Awaited<ReturnType<typeof listNearbyPosts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNearbyPosts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -951,12 +956,12 @@ export function useListNearbyPosts<TData = Awaited<ReturnType<typeof listNearbyP
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List active leftover food posts for receivers, with distance from receiver location */
+/** @summary List exclusive offers and open leftover food posts for receivers */
 export function useListNearbyPosts<TData = Awaited<ReturnType<typeof listNearbyPosts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNearbyPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List active leftover food posts for receivers, with distance from receiver location */
+/** @summary List exclusive offers and open leftover food posts for receivers */
 export function useListNearbyPosts<TData = Awaited<ReturnType<typeof listNearbyPosts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNearbyPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -984,7 +989,7 @@ export const getCreateFoodPostUrl = () => {
 }
 
 /**
- * @summary Create a new leftover food post as a host
+ * @summary Create a new leftover food post as a host (triggers auto-offer waterfall)
  */
 export const createFoodPost = async (foodPostInput: FoodPostInput, options?: Parameters<typeof customFetch>[1]): Promise<FoodPost> => {
 
@@ -1035,7 +1040,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateFoodPostMutationError = ErrorType<ErrorResponse>
     export type CreateFoodPostMutationVariables = {data: BodyType<FoodPostInput>}
 
-    /** @summary Create a new leftover food post as a host */
+    /** @summary Create a new leftover food post as a host (triggers auto-offer waterfall) */
 export const useCreateFoodPost = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFoodPost>>, TError,CreateFoodPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1292,4 +1297,495 @@ export const useUpdateFoodPostStatus = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getUpdateFoodPostStatusMutationOptions(options), queryClient);
     }
+
+export const getSkipOfferWaitUrl = (id: number,) => {
+
+
+
+
+  return `/api/posts/${id}/skip-wait`
+}
+
+/**
+ * @summary Demo helper to end the 10-minute exclusive offer window immediately and open post to all receivers
+ */
+export const skipOfferWait = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getSkipOfferWaitUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSkipOfferWaitMutationKey = () => ['skipOfferWait'] as const;
+
+export const getSkipOfferWaitMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof skipOfferWait>>, TError,SkipOfferWaitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof skipOfferWait>>, TError,SkipOfferWaitMutationVariables, TContext> => {
+
+const mutationKey = getSkipOfferWaitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof skipOfferWait>>, SkipOfferWaitMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  skipOfferWait(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SkipOfferWaitMutationResult = NonNullable<Awaited<ReturnType<typeof skipOfferWait>>>
+
+    export type SkipOfferWaitMutationError = ErrorType<ErrorResponse>
+    export type SkipOfferWaitMutationVariables = {id: number}
+
+    /** @summary Demo helper to end the 10-minute exclusive offer window immediately and open post to all receivers */
+export const useSkipOfferWait = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof skipOfferWait>>, TError,SkipOfferWaitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof skipOfferWait>>,
+        TError,
+        SkipOfferWaitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSkipOfferWaitMutationOptions(options), queryClient);
+    }
+
+export const getClaimFoodPostUrl = (id: number,) => {
+
+
+
+
+  return `/api/posts/${id}/claim`
+}
+
+/**
+ * @summary Claim plates from an offered or open food post and generate a 4-digit pickup code
+ */
+export const claimFoodPost = async (id: number,
+    claimInput: ClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<ReceiverClaim> => {
+
+  return customFetch<ReceiverClaim>(getClaimFoodPostUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(claimInput)
+  }
+);}
+
+
+
+
+
+export const getClaimFoodPostMutationKey = () => ['claimFoodPost'] as const;
+
+export const getClaimFoodPostMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimFoodPost>>, TError,ClaimFoodPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimFoodPost>>, TError,ClaimFoodPostMutationVariables, TContext> => {
+
+const mutationKey = getClaimFoodPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimFoodPost>>, ClaimFoodPostMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  claimFoodPost(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimFoodPostMutationResult = NonNullable<Awaited<ReturnType<typeof claimFoodPost>>>
+    export type ClaimFoodPostMutationBody = BodyType<ClaimInput>
+    export type ClaimFoodPostMutationError = ErrorType<ErrorResponse>
+    export type ClaimFoodPostMutationVariables = {id: number;data: BodyType<ClaimInput>}
+
+    /** @summary Claim plates from an offered or open food post and generate a 4-digit pickup code */
+export const useClaimFoodPost = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimFoodPost>>, TError,ClaimFoodPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof claimFoodPost>>,
+        TError,
+        ClaimFoodPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClaimFoodPostMutationOptions(options), queryClient);
+    }
+
+export const getDeclineOfferUrl = (id: number,) => {
+
+
+
+
+  return `/api/offers/${id}/decline`
+}
+
+/**
+ * @summary Decline an exclusive offer and open unclaimed plates to other receivers
+ */
+export const declineOffer = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getDeclineOfferUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeclineOfferMutationKey = () => ['declineOffer'] as const;
+
+export const getDeclineOfferMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineOffer>>, TError,DeclineOfferMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof declineOffer>>, TError,DeclineOfferMutationVariables, TContext> => {
+
+const mutationKey = getDeclineOfferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof declineOffer>>, DeclineOfferMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  declineOffer(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeclineOfferMutationResult = NonNullable<Awaited<ReturnType<typeof declineOffer>>>
+
+    export type DeclineOfferMutationError = ErrorType<ErrorResponse>
+    export type DeclineOfferMutationVariables = {id: number}
+
+    /** @summary Decline an exclusive offer and open unclaimed plates to other receivers */
+export const useDeclineOffer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineOffer>>, TError,DeclineOfferMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof declineOffer>>,
+        TError,
+        DeclineOfferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeclineOfferMutationOptions(options), queryClient);
+    }
+
+export const getGetMyStandingClaimUrl = () => {
+
+
+
+
+  return `/api/standing-claim`
+}
+
+/**
+ * @summary Get the current receiver's standing claim settings
+ */
+export const getMyStandingClaim = async ( options?: Parameters<typeof customFetch>[1]): Promise<StandingClaimResponse> => {
+
+  return customFetch<StandingClaimResponse>(getGetMyStandingClaimUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyStandingClaimQueryKey = () => {
+    return [
+    `/api/standing-claim`
+    ] as const;
+    }
+
+
+export const getGetMyStandingClaimQueryOptions = <TData = Awaited<ReturnType<typeof getMyStandingClaim>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStandingClaim>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyStandingClaimQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyStandingClaim>>> = ({ signal }) => getMyStandingClaim({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyStandingClaim>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyStandingClaimQueryResult = NonNullable<Awaited<ReturnType<typeof getMyStandingClaim>>>
+export type GetMyStandingClaimQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Get the current receiver's standing claim settings */
+export function useGetMyStandingClaim<TData = Awaited<ReturnType<typeof getMyStandingClaim>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStandingClaim>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyStandingClaim>>,
+          TError,
+          Awaited<ReturnType<typeof getMyStandingClaim>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the current receiver's standing claim settings */
+export function useGetMyStandingClaim<TData = Awaited<ReturnType<typeof getMyStandingClaim>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStandingClaim>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyStandingClaim>>,
+          TError,
+          Awaited<ReturnType<typeof getMyStandingClaim>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the current receiver's standing claim settings */
+export function useGetMyStandingClaim<TData = Awaited<ReturnType<typeof getMyStandingClaim>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStandingClaim>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the current receiver's standing claim settings */
+export function useGetMyStandingClaim<TData = Awaited<ReturnType<typeof getMyStandingClaim>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStandingClaim>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyStandingClaimQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpsertStandingClaimUrl = () => {
+
+
+
+
+  return `/api/standing-claim`
+}
+
+/**
+ * @summary Create or update the current receiver's standing claim
+ */
+export const upsertStandingClaim = async (standingClaimInput: StandingClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<StandingClaim> => {
+
+  return customFetch<StandingClaim>(getUpsertStandingClaimUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(standingClaimInput)
+  }
+);}
+
+
+
+
+
+export const getUpsertStandingClaimMutationKey = () => ['upsertStandingClaim'] as const;
+
+export const getUpsertStandingClaimMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertStandingClaim>>, TError,UpsertStandingClaimMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertStandingClaim>>, TError,UpsertStandingClaimMutationVariables, TContext> => {
+
+const mutationKey = getUpsertStandingClaimMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertStandingClaim>>, UpsertStandingClaimMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  upsertStandingClaim(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertStandingClaimMutationResult = NonNullable<Awaited<ReturnType<typeof upsertStandingClaim>>>
+    export type UpsertStandingClaimMutationBody = BodyType<StandingClaimInput>
+    export type UpsertStandingClaimMutationError = ErrorType<ErrorResponse>
+    export type UpsertStandingClaimMutationVariables = {data: BodyType<StandingClaimInput>}
+
+    /** @summary Create or update the current receiver's standing claim */
+export const useUpsertStandingClaim = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertStandingClaim>>, TError,UpsertStandingClaimMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof upsertStandingClaim>>,
+        TError,
+        UpsertStandingClaimMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpsertStandingClaimMutationOptions(options), queryClient);
+    }
+
+export const getListMyClaimsUrl = () => {
+
+
+
+
+  return `/api/claims/mine`
+}
+
+/**
+ * @summary List the current receiver's claimed pickups ("My pickups")
+ */
+export const listMyClaims = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReceiverClaim[]> => {
+
+  return customFetch<ReceiverClaim[]>(getListMyClaimsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyClaimsQueryKey = () => {
+    return [
+    `/api/claims/mine`
+    ] as const;
+    }
+
+
+export const getListMyClaimsQueryOptions = <TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyClaimsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyClaims>>> = ({ signal }) => listMyClaims({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyClaimsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyClaims>>>
+export type ListMyClaimsQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary List the current receiver's claimed pickups ("My pickups") */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyClaims>>,
+          TError,
+          Awaited<ReturnType<typeof listMyClaims>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the current receiver's claimed pickups ("My pickups") */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyClaims>>,
+          TError,
+          Awaited<ReturnType<typeof listMyClaims>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the current receiver's claimed pickups ("My pickups") */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the current receiver's claimed pickups ("My pickups") */
+export function useListMyClaims<TData = Awaited<ReturnType<typeof listMyClaims>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyClaims>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyClaimsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

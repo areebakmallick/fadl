@@ -33,6 +33,8 @@ export interface NearbyFoodPost {
   /** @nullable */
   photoDataUrl: string | null;
   status: PostStatus;
+  /** @nullable */
+  openToAllAt: string | null;
   isSample: boolean;
   createdAt: string;
   hostName: string;
@@ -48,4 +50,10 @@ export interface NearbyFoodPost {
   /** @nullable */
   distanceKm: number | null;
   withinRange: boolean;
+  /** @nullable */
+  offerId: number | null;
+  /** @nullable */
+  offeredPlates: number | null;
+  /** @nullable */
+  offerExpiresAt: string | null;
 }

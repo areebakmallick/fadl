@@ -71,7 +71,6 @@ export function AppShell({
   const isRecv = user.role !== "host";
   const dashboardHref = isHost ? "/tonight" : "/find";
   const currentDemoRole = DEMO_ROLE_BY_EMAIL[user.email.toLowerCase()] ?? null;
-  const isDemoAccount = currentDemoRole !== null;
   const switching = logout.isPending || demoLogin.isPending;
 
   const items = [
@@ -125,76 +124,65 @@ export function AppShell({
           <div className="flex items-center justify-between gap-2">
             <Wordmark light href={dashboardHref} />
             <div className="flex items-center gap-2">
-              {isDemoAccount ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      data-testid="button-switch-role"
-                      disabled={switching}
-                      className="tap inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[hsl(222_45%_22%)] px-3 py-1.5 text-xs font-semibold text-gold ring-1 ring-[hsl(40_80%_55%/.35)]"
-                    >
-                      {switching ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : null}
-                      <span>Switch role</span>
-                      <ChevronDown className="h-3.5 w-3.5 opacity-80" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-56 rounded-2xl border-[hsl(38_28%_84%)] bg-[hsl(40_45%_98%)] p-1.5 text-[hsl(222_55%_13%)] shadow-xl"
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    data-testid="button-switch-role"
+                    disabled={switching}
+                    className="tap inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[hsl(222_45%_22%)] px-3 py-1.5 text-xs font-semibold text-gold ring-1 ring-[hsl(40_80%_55%/.35)]"
                   >
-                    <DropdownMenuItem
-                      onSelect={() => nav("/")}
-                      data-testid="menu-item-home"
-                      className="cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium"
-                    >
-                      <Home className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span>Home</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="my-1 bg-[hsl(38_28%_88%)]" />
-                    <DropdownMenuLabel className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Demo accounts
-                    </DropdownMenuLabel>
-                    {DEMO_SWITCH_OPTIONS.map(({ role, label, to, icon: Icon }) => {
-                      const active = currentDemoRole === role;
-                      return (
-                        <DropdownMenuItem
-                          key={role}
-                          data-testid={`menu-switch-${role}`}
-                          onSelect={() => void handleSwitchDemo(role, to)}
-                          className="cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium"
-                        >
-                          <Icon className="mr-2 h-4 w-4 text-[hsl(38_75%_38%)]" />
-                          <span className="flex-1">{label}</span>
-                          {active && (
-                            <Check className="h-4 w-4 text-[hsl(158_45%_32%)]" />
-                          )}
-                        </DropdownMenuItem>
-                      );
-                    })}
-                    <DropdownMenuSeparator className="my-1 bg-[hsl(38_28%_88%)]" />
-                    <DropdownMenuItem
-                      data-testid="menu-item-logout"
-                      onSelect={() => void handleLogout()}
-                      className="cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium text-[hsl(4_65%_42%)] focus:text-[hsl(4_65%_42%)]"
-                    >
-                      <LogOut className="mr-2 h-4 w-4" />
-                      <span>Log out</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <Link
-                  href="/"
-                  data-testid="link-header-home"
-                  className="tap inline-flex min-h-9 items-center gap-1 rounded-full bg-[hsl(222_45%_22%)] px-3 py-1.5 text-xs font-medium text-[hsl(40_35%_88%)] ring-1 ring-[hsl(40_45%_95%/.18)]"
+                    {switching ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : null}
+                    <span>Switch role</span>
+                    <ChevronDown className="h-3.5 w-3.5 opacity-80" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 rounded-2xl border-[hsl(38_28%_84%)] bg-[hsl(40_45%_98%)] p-1.5 text-[hsl(222_55%_13%)] shadow-xl"
                 >
-                  <Home className="h-3.5 w-3.5" />
-                  <span>Home</span>
-                </Link>
-              )}
+                  <DropdownMenuItem
+                    onSelect={() => nav("/")}
+                    data-testid="menu-item-home"
+                    className="cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium"
+                  >
+                    <Home className="mr-2 h-4 w-4 text-muted-foreground" />
+                    <span>Home</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="my-1 bg-[hsl(38_28%_88%)]" />
+                  <DropdownMenuLabel className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Demo accounts
+                  </DropdownMenuLabel>
+                  {DEMO_SWITCH_OPTIONS.map(({ role, label, to, icon: Icon }) => {
+                    const active = currentDemoRole === role;
+                    return (
+                      <DropdownMenuItem
+                        key={role}
+                        data-testid={`menu-switch-${role}`}
+                        onSelect={() => void handleSwitchDemo(role, to)}
+                        className="cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium"
+                      >
+                        <Icon className="mr-2 h-4 w-4 text-[hsl(38_75%_38%)]" />
+                        <span className="flex-1">{label}</span>
+                        {active && (
+                          <Check className="h-4 w-4 text-[hsl(158_45%_32%)]" />
+                        )}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                  <DropdownMenuSeparator className="my-1 bg-[hsl(38_28%_88%)]" />
+                  <DropdownMenuItem
+                    data-testid="menu-item-logout"
+                    onSelect={() => void handleLogout()}
+                    className="cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium text-[hsl(4_65%_42%)] focus:text-[hsl(4_65%_42%)]"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <button
                 type="button"

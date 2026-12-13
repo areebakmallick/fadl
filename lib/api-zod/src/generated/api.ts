@@ -221,7 +221,7 @@ export const GeocodeAddressResponse = zod.object({
 
 
 /**
- * @summary Get the host's Tonight dashboard posts, past posts, and saved pickup notes
+ * @summary Get the host's Tonight dashboard posts (with live claims & offer status), past posts, and saved pickup notes
  */
 export const ListMyHostPostsResponse = zod.object({
   "tonightPosts": zod.array(zod.object({
@@ -243,8 +243,27 @@ export const ListMyHostPostsResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
   "isSample": zod.boolean(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
 })),
   "pastPosts": zod.array(zod.object({
   "id": zod.int(),
@@ -265,8 +284,27 @@ export const ListMyHostPostsResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
   "isSample": zod.boolean(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
 })),
   "savedPickupNotes": zod.string().nullable(),
   "summary": zod.object({
@@ -279,9 +317,44 @@ export const ListMyHostPostsResponse = zod.object({
 
 
 /**
- * @summary List active leftover food posts for receivers, with distance from receiver location
+ * @summary List exclusive offers and open leftover food posts for receivers
  */
 export const ListNearbyPostsResponse = zod.object({
+  "exclusiveOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "hostId": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "quantity": zod.int(),
+  "unit": zod.enum(['plates', 'trays']),
+  "platesPerTray": zod.int().nullable(),
+  "totalPlates": zod.int(),
+  "platesRemaining": zod.int(),
+  "pickupDeadline": zod.string(),
+  "cookedAt": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "allergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "isHalal": zod.boolean(),
+  "isVegetarian": zod.boolean(),
+  "pickupNotes": zod.string().nullable(),
+  "photoDataUrl": zod.string().nullable(),
+  "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
+  "isSample": zod.boolean(),
+  "createdAt": zod.string(),
+  "hostName": zod.string(),
+  "hostType": zod.string().nullable(),
+  "hostAddress": zod.string(),
+  "hostContactName": zod.string(),
+  "hostContactPhone": zod.string(),
+  "hostLatitude": zod.number().nullable(),
+  "hostLongitude": zod.number().nullable(),
+  "distanceKm": zod.number().nullable(),
+  "withinRange": zod.boolean(),
+  "offerId": zod.int().nullable(),
+  "offeredPlates": zod.int().nullable(),
+  "offerExpiresAt": zod.string().nullable()
+})),
   "posts": zod.array(zod.object({
   "id": zod.int(),
   "hostId": zod.int(),
@@ -301,6 +374,7 @@ export const ListNearbyPostsResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
   "isSample": zod.boolean(),
   "createdAt": zod.string(),
   "hostName": zod.string(),
@@ -311,7 +385,10 @@ export const ListNearbyPostsResponse = zod.object({
   "hostLatitude": zod.number().nullable(),
   "hostLongitude": zod.number().nullable(),
   "distanceKm": zod.number().nullable(),
-  "withinRange": zod.boolean()
+  "withinRange": zod.boolean(),
+  "offerId": zod.int().nullable(),
+  "offeredPlates": zod.int().nullable(),
+  "offerExpiresAt": zod.string().nullable()
 })),
   "receiverMaxDistanceKm": zod.number().nullable(),
   "receiverVerified": zod.boolean()
@@ -319,7 +396,7 @@ export const ListNearbyPostsResponse = zod.object({
 
 
 /**
- * @summary Create a new leftover food post as a host
+ * @summary Create a new leftover food post as a host (triggers auto-offer waterfall)
  */
 export const createFoodPostBodyDishNameMin = 2;
 
@@ -366,8 +443,27 @@ export const CreateFoodPostResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
   "isSample": zod.boolean(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
 })
 
 
@@ -397,8 +493,27 @@ export const GetFoodPostResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
   "isSample": zod.boolean(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
 })
 
 
@@ -445,8 +560,176 @@ export const UpdateFoodPostStatusResponse = zod.object({
   "pickupNotes": zod.string().nullable(),
   "photoDataUrl": zod.string().nullable(),
   "status": zod.enum(['available', 'partly_claimed', 'fully_claimed', 'picked_up', 'expired']),
+  "openToAllAt": zod.string().nullable(),
   "isSample": zod.boolean(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "claims": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "receiverVerified": zod.boolean(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string()
+})),
+  "pendingOffers": zod.array(zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "receiverName": zod.string(),
+  "offeredPlates": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired']),
+  "exclusiveUntil": zod.string()
+}))
 })
+
+
+/**
+ * @summary Demo helper to end the 10-minute exclusive offer window immediately and open post to all receivers
+ */
+export const SkipOfferWaitParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const SkipOfferWaitResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Claim plates from an offered or open food post and generate a 4-digit pickup code
+ */
+export const ClaimFoodPostParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const claimFoodPostBodyPlatesClaimedMin = 1;
+
+
+
+export const ClaimFoodPostBody = zod.object({
+  "platesClaimed": zod.int().min(claimFoodPostBodyPlatesClaimedMin)
+})
+
+export const ClaimFoodPostResponse = zod.object({
+  "id": zod.int(),
+  "postId": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "photoDataUrl": zod.string().nullable(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickupDeadline": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "hostName": zod.string(),
+  "hostAddress": zod.string(),
+  "hostContactName": zod.string(),
+  "hostContactPhone": zod.string(),
+  "hostLatitude": zod.number().nullable(),
+  "hostLongitude": zod.number().nullable(),
+  "pickupNotes": zod.string().nullable(),
+  "distanceKm": zod.number().nullable()
+})
+
+
+/**
+ * @summary Decline an exclusive offer and open unclaimed plates to other receivers
+ */
+export const DeclineOfferParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeclineOfferResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Get the current receiver's standing claim settings
+ */
+export const GetMyStandingClaimResponse = zod.object({
+  "standingClaim": zod.union([zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "active": zod.boolean(),
+  "maxPlates": zod.int(),
+  "pickupWithinMinutes": zod.int(),
+  "maxDistanceKm": zod.number(),
+  "excludeAllergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "eventTypes": zod.array(zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other'])),
+  "halalOnly": zod.boolean(),
+  "vegetarianOnly": zod.boolean(),
+  "updatedAt": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Create or update the current receiver's standing claim
+ */
+export const upsertStandingClaimBodyMaxPlatesMin = 1;
+export const upsertStandingClaimBodyMaxPlatesMax = 500;
+
+export const upsertStandingClaimBodyPickupWithinMinutesMin = 5;
+export const upsertStandingClaimBodyPickupWithinMinutesMax = 240;
+
+export const upsertStandingClaimBodyMaxDistanceKmMin = 0.5;
+export const upsertStandingClaimBodyMaxDistanceKmMax = 100;
+
+
+
+export const UpsertStandingClaimBody = zod.object({
+  "active": zod.boolean(),
+  "maxPlates": zod.int().min(upsertStandingClaimBodyMaxPlatesMin).max(upsertStandingClaimBodyMaxPlatesMax),
+  "pickupWithinMinutes": zod.int().min(upsertStandingClaimBodyPickupWithinMinutesMin).max(upsertStandingClaimBodyPickupWithinMinutesMax),
+  "maxDistanceKm": zod.number().min(upsertStandingClaimBodyMaxDistanceKmMin).max(upsertStandingClaimBodyMaxDistanceKmMax),
+  "excludeAllergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "eventTypes": zod.array(zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other'])),
+  "halalOnly": zod.boolean(),
+  "vegetarianOnly": zod.boolean()
+})
+
+export const UpsertStandingClaimResponse = zod.object({
+  "id": zod.int(),
+  "receiverId": zod.int(),
+  "active": zod.boolean(),
+  "maxPlates": zod.int(),
+  "pickupWithinMinutes": zod.int(),
+  "maxDistanceKm": zod.number(),
+  "excludeAllergens": zod.array(zod.enum(['nuts', 'dairy', 'gluten', 'eggs', 'seafood', 'sesame'])),
+  "eventTypes": zod.array(zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other'])),
+  "halalOnly": zod.boolean(),
+  "vegetarianOnly": zod.boolean(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List the current receiver's claimed pickups ("My pickups")
+ */
+export const ListMyClaimsResponseItem = zod.object({
+  "id": zod.int(),
+  "postId": zod.int(),
+  "dishName": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "photoDataUrl": zod.string().nullable(),
+  "platesClaimed": zod.int(),
+  "pickupCode": zod.string(),
+  "status": zod.enum(['claimed', 'picked_up', 'cancelled']),
+  "claimedAt": zod.string(),
+  "pickupDeadline": zod.string(),
+  "storageMethod": zod.enum(['kept_hot', 'refrigerated', 'room_temperature']),
+  "hostName": zod.string(),
+  "hostAddress": zod.string(),
+  "hostContactName": zod.string(),
+  "hostContactPhone": zod.string(),
+  "hostLatitude": zod.number().nullable(),
+  "hostLongitude": zod.number().nullable(),
+  "pickupNotes": zod.string().nullable(),
+  "distanceKm": zod.number().nullable()
+})
+export const ListMyClaimsResponse = zod.array(ListMyClaimsResponseItem)
 
 

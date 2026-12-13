@@ -7,6 +7,8 @@
  */
 import type { AllergenTag } from './allergenTag';
 import type { EventType } from './eventType';
+import type { PostClaimSummary } from './postClaimSummary';
+import type { PostOfferSummary } from './postOfferSummary';
 import type { PostStatus } from './postStatus';
 import type { QuantityUnit } from './quantityUnit';
 import type { StorageMethod } from './storageMethod';
@@ -33,6 +35,10 @@ export interface FoodPost {
   /** @nullable */
   photoDataUrl: string | null;
   status: PostStatus;
+  /** @nullable */
+  openToAllAt: string | null;
   isSample: boolean;
   createdAt: string;
+  claims: PostClaimSummary[];
+  pendingOffers: PostOfferSummary[];
 }
