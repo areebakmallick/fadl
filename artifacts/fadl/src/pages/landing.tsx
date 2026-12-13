@@ -1,10 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck } from "lucide-react";
-import { useDemoLogin } from "@workspace/api-client-react";
+import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck, LogOut } from "lucide-react";
+import { useDemoLogin, useLogoutAccount } from "@workspace/api-client-react";
 import type { DemoLoginInputDemoRole } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { Crescent, Stars } from "@/components/brand";
-import { useRefreshSession, errMsg } from "@/lib/fadl";
+import { useAuth, useRefreshSession, errMsg } from "@/lib/fadl";
 
 const DEMOS: { role: DemoLoginInputDemoRole; label: string; sub: string; icon: typeof Building2; to: string }[] = [
   { role: "masjid", label: "Try as Masjid", sub: "Post tonight's leftovers", icon: Building2, to: "/tonight" },
@@ -50,14 +50,57 @@ const STEPS = [
 ];
 
 export default function Landing() {
+  const { user } = useAuth();
+  const logout = useLogoutAccount();
+  const refresh = useRefreshSession();
+  const { toast } = useToast();
+  const dashboardHref = user ? (user.role === "receiver" ? "/find" : "/tonight") : "/";
+
   return (
     <div className="min-h-[100dvh]">
       <section className="night-sky relative overflow-hidden px-5 pb-14 pt-8 text-[hsl(40_45%_95%)]">
         <Stars />
         <div className="relative mx-auto max-w-xl">
-          <div className="flex items-center justify-between rise">
-            <span className="inline-flex items-center gap-1.5"><Crescent className="h-6 w-6" /><span className="font-display text-2xl font-semibold">Fadl</span></span>
-            <Link href="/login" data-testid="link-signin" className="tap rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]">Sign in</Link>
+          <div className="flex items-center justify-between gap-2 rise">
+            <Link href={dashboardHref} className="inline-flex items-center gap-1.5">
+              <Crescent className="h-6 w-6" />
+              <span className="font-display text-2xl font-semibold">Fadl</span>
+            </Link>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  href={dashboardHref}
+                  data-testid="link-dashboard"
+                  className="tap rounded-full bg-[hsl(222_45%_22%)] px-3.5 py-2 text-xs font-semibold text-gold ring-1 ring-[hsl(40_80%_55%/.35)]"
+                >
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  data-testid="button-landing-logout"
+                  disabled={logout.isPending}
+                  onClick={() =>
+                    logout.mutate(undefined, {
+                      onSuccess: async () => {
+                        await refresh();
+                      },
+                      onError: (e) =>
+                        toast({
+                          title: "Log out failed",
+                          description: errMsg(e),
+                          variant: "destructive",
+                        }),
+                    })
+                  }
+                  className="tap inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Log out</span>
+                </button>
+              </div>
+            ) : (
+              <Link href="/login" data-testid="link-signin" className="tap rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]">Sign in</Link>
+            )}
           </div>
           <div className="mt-14 rise" style={{ animationDelay: ".1s" }}>
             <Crescent className="h-14 w-14" />

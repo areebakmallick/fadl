@@ -42,11 +42,19 @@ function Router() {
   }
   const isHost = user.role !== 'receiver';
   const isRecv = user.role !== 'host';
+
+  if (loc === '/') {
+    return (
+      <RoutedErrorBoundary>
+        <Landing />
+      </RoutedErrorBoundary>
+    );
+  }
+
   return (
     <AppShell user={user}>
       <RoutedErrorBoundary>
         <Switch>
-          <Route path="/"><Redirect to={home} /></Route>
           <Route path="/login"><Redirect to={home} /></Route>
           <Route path="/signup"><Redirect to={home} /></Route>
           <Route path="/tonight">{isHost ? <Tonight /> : <Redirect to={home} />}</Route>
