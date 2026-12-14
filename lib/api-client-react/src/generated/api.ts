@@ -29,6 +29,7 @@ import type {
   ClaimInput,
   ClaimRatingInput,
   ConfirmPickupInput,
+  CreateNightlyWasteLogInput,
   DemoLoginInput,
   ErrorResponse,
   FoodPost,
@@ -40,6 +41,7 @@ import type {
   HostDashboardData,
   LoginInput,
   NearbyPostsData,
+  NightlyWasteLog,
   OkResponse,
   OnMyWayResponse,
   OpenTableAdjustInput,
@@ -51,7 +53,9 @@ import type {
   StandingClaim,
   StandingClaimInput,
   StandingClaimResponse,
-  UserProfile
+  UpdateCostPerPlateInput,
+  UserProfile,
+  WasteInsightsData
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1837,6 +1841,251 @@ export const useDeclineOffer = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDeclineOfferMutationOptions(options), queryClient);
+    }
+
+export const getGetHostWasteInsightsUrl = () => {
+
+
+
+
+  return `/api/insights`
+}
+
+/**
+ * @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host
+ */
+export const getHostWasteInsights = async ( options?: Parameters<typeof customFetch>[1]): Promise<WasteInsightsData> => {
+
+  return customFetch<WasteInsightsData>(getGetHostWasteInsightsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHostWasteInsightsQueryKey = () => {
+    return [
+    `/api/insights`
+    ] as const;
+    }
+
+
+export const getGetHostWasteInsightsQueryOptions = <TData = Awaited<ReturnType<typeof getHostWasteInsights>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHostWasteInsights>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHostWasteInsightsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHostWasteInsights>>> = ({ signal }) => getHostWasteInsights({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHostWasteInsights>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHostWasteInsightsQueryResult = NonNullable<Awaited<ReturnType<typeof getHostWasteInsights>>>
+export type GetHostWasteInsightsQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host */
+export function useGetHostWasteInsights<TData = Awaited<ReturnType<typeof getHostWasteInsights>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHostWasteInsights>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHostWasteInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getHostWasteInsights>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host */
+export function useGetHostWasteInsights<TData = Awaited<ReturnType<typeof getHostWasteInsights>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHostWasteInsights>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHostWasteInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getHostWasteInsights>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host */
+export function useGetHostWasteInsights<TData = Awaited<ReturnType<typeof getHostWasteInsights>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHostWasteInsights>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host */
+export function useGetHostWasteInsights<TData = Awaited<ReturnType<typeof getHostWasteInsights>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHostWasteInsights>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHostWasteInsightsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateNightlyWasteLogUrl = () => {
+
+
+
+
+  return `/api/insights/logs`
+}
+
+/**
+ * @summary Log a 15-second nightly cooking/leftover entry
+ */
+export const createNightlyWasteLog = async (createNightlyWasteLogInput: CreateNightlyWasteLogInput, options?: Parameters<typeof customFetch>[1]): Promise<NightlyWasteLog> => {
+
+  return customFetch<NightlyWasteLog>(getCreateNightlyWasteLogUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createNightlyWasteLogInput)
+  }
+);}
+
+
+
+
+
+export const getCreateNightlyWasteLogMutationKey = () => ['createNightlyWasteLog'] as const;
+
+export const getCreateNightlyWasteLogMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNightlyWasteLog>>, TError,CreateNightlyWasteLogMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createNightlyWasteLog>>, TError,CreateNightlyWasteLogMutationVariables, TContext> => {
+
+const mutationKey = getCreateNightlyWasteLogMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createNightlyWasteLog>>, CreateNightlyWasteLogMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createNightlyWasteLog(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateNightlyWasteLogMutationResult = NonNullable<Awaited<ReturnType<typeof createNightlyWasteLog>>>
+    export type CreateNightlyWasteLogMutationBody = BodyType<CreateNightlyWasteLogInput>
+    export type CreateNightlyWasteLogMutationError = ErrorType<ErrorResponse>
+    export type CreateNightlyWasteLogMutationVariables = {data: BodyType<CreateNightlyWasteLogInput>}
+
+    /** @summary Log a 15-second nightly cooking/leftover entry */
+export const useCreateNightlyWasteLog = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNightlyWasteLog>>, TError,CreateNightlyWasteLogMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createNightlyWasteLog>>,
+        TError,
+        CreateNightlyWasteLogMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateNightlyWasteLogMutationOptions(options), queryClient);
+    }
+
+export const getUpdateCostPerPlateUrl = () => {
+
+
+
+
+  return `/api/insights/cost-per-plate`
+}
+
+/**
+ * @summary Update host's editable cost-per-plate setting (CAD)
+ */
+export const updateCostPerPlate = async (updateCostPerPlateInput: UpdateCostPerPlateInput, options?: Parameters<typeof customFetch>[1]): Promise<UpdateCostPerPlateInput> => {
+
+  return customFetch<UpdateCostPerPlateInput>(getUpdateCostPerPlateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateCostPerPlateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateCostPerPlateMutationKey = () => ['updateCostPerPlate'] as const;
+
+export const getUpdateCostPerPlateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCostPerPlate>>, TError,UpdateCostPerPlateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCostPerPlate>>, TError,UpdateCostPerPlateMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCostPerPlateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCostPerPlate>>, UpdateCostPerPlateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateCostPerPlate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCostPerPlateMutationResult = NonNullable<Awaited<ReturnType<typeof updateCostPerPlate>>>
+    export type UpdateCostPerPlateMutationBody = BodyType<UpdateCostPerPlateInput>
+    export type UpdateCostPerPlateMutationError = ErrorType<unknown>
+    export type UpdateCostPerPlateMutationVariables = {data: BodyType<UpdateCostPerPlateInput>}
+
+    /** @summary Update host's editable cost-per-plate setting (CAD) */
+export const useUpdateCostPerPlate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCostPerPlate>>, TError,UpdateCostPerPlateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCostPerPlate>>,
+        TError,
+        UpdateCostPerPlateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCostPerPlateMutationOptions(options), queryClient);
     }
 
 export const getGetMyStandingClaimUrl = () => {

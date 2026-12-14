@@ -515,6 +515,69 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /insights:
+    get:
+      operationId: getHostWasteInsights
+      tags: [insights]
+      summary: Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host
+      responses:
+        "200":
+          description: Host waste insights
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WasteInsightsData"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /insights/logs:
+    post:
+      operationId: createNightlyWasteLog
+      tags: [insights]
+      summary: Log a 15-second nightly cooking/leftover entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNightlyWasteLogInput"
+      responses:
+        "201":
+          description: Created nightly waste log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NightlyWasteLog"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /insights/cost-per-plate:
+    patch:
+      operationId: updateCostPerPlate
+      tags: [insights]
+      summary: Update host's editable cost-per-plate setting (CAD)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCostPerPlateInput"
+      responses:
+        "200":
+          description: Updated cost per plate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateCostPerPlateInput"
+
   /standing-claim:
     get:
       operationId: getMyStandingClaim
@@ -663,6 +726,182 @@ components:
           type: boolean
       required:
         - ok
+
+    NightlyWasteLog:
+      type: object
+      required:
+        - id
+        - eventDate
+        - eventType
+        - platesCooked
+        - platesServed
+        - platesLeftover
+        - rescuedByOrgs
+        - rescuedByOpenTable
+        - wastedPlates
+        - isSample
+        - notes
+      properties:
+        id:
+          type: integer
+        eventDate:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        platesCooked:
+          type: integer
+        platesServed:
+          type: integer
+        platesLeftover:
+          type: integer
+        rescuedByOrgs:
+          type: integer
+        rescuedByOpenTable:
+          type: integer
+        wastedPlates:
+          type: integer
+        isSample:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+
+    CreateNightlyWasteLogInput:
+      type: object
+      required:
+        - eventDate
+        - eventType
+        - platesCooked
+        - platesServed
+        - platesLeftover
+      properties:
+        eventDate:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/EventType"
+        platesCooked:
+          type: integer
+          minimum: 1
+        platesServed:
+          type: integer
+          minimum: 0
+        platesLeftover:
+          type: integer
+          minimum: 0
+        notes:
+          type: ["string", "null"]
+
+    UpdateCostPerPlateInput:
+      type: object
+      required:
+        - costPerPlateCad
+      properties:
+        costPerPlateCad:
+          type: number
+          minimum: 0.5
+          maximum: 200
+
+    DayOfWeekOvercook:
+      type: object
+      required:
+        - dayIndex
+        - dayName
+        - nightsCount
+        - avgCooked
+        - avgServed
+        - overcookPct
+      properties:
+        dayIndex:
+          type: integer
+        dayName:
+          type: string
+        nightsCount:
+          type: integer
+        avgCooked:
+          type: integer
+        avgServed:
+          type: integer
+        overcookPct:
+          type: integer
+
+    CookingSuggestion:
+      type: object
+      required:
+        - dayNamePlural
+        - sampleCount
+        - currentAvgCooked
+        - suggestedCooked
+        - platesSaved
+        - estimatedSavingsCad
+        - message
+      properties:
+        dayNamePlural:
+          type: string
+        sampleCount:
+          type: integer
+        currentAvgCooked:
+          type: integer
+        suggestedCooked:
+          type: integer
+        platesSaved:
+          type: integer
+        estimatedSavingsCad:
+          type: integer
+        message:
+          type: string
+
+    LeftoverDestinations:
+      type: object
+      required:
+        - rescuedByOrgs
+        - rescuedByOpenTable
+        - wasted
+        - totalLeftover
+      properties:
+        rescuedByOrgs:
+          type: integer
+        rescuedByOpenTable:
+          type: integer
+        wasted:
+          type: integer
+        totalLeftover:
+          type: integer
+
+    WasteInsightsData:
+      type: object
+      required:
+        - hasSampleData
+        - costPerPlateCad
+        - todayPrefillLeftover
+        - logs
+        - dayOfWeek
+        - plainEnglishSummary
+        - suggestion
+        - destinations
+      properties:
+        hasSampleData:
+          type: boolean
+        costPerPlateCad:
+          type: number
+        todayPrefillLeftover:
+          type: integer
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/NightlyWasteLog"
+        dayOfWeek:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayOfWeekOvercook"
+        plainEnglishSummary:
+          type: array
+          items:
+            type: string
+        suggestion:
+          oneOf:
+            - $ref: "#/components/schemas/CookingSuggestion"
+            - type: "null"
+        destinations:
+          $ref: "#/components/schemas/LeftoverDestinations"
 
     ErrorResponse:
       type: object

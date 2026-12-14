@@ -5,6 +5,7 @@ import {
   foodPostsTable,
   geocodeCacheTable,
   standingClaimsTable,
+  nightlyWasteLogsTable,
 } from "@workspace/db";
 import { hashPassword } from "./auth";
 import { logger } from "./logger";
@@ -241,6 +242,92 @@ export async function seedDemoData(): Promise<void> {
           },
         ]);
         logger.info("Seeded 5 sample past posts for Campbellton Islamic Centre");
+      }
+
+      // Seed 3 weeks (21 nights) of realistic nightly waste logs for Campbellton Islamic Centre
+      const existingLogs = await db
+        .select({ id: nightlyWasteLogsTable.id })
+        .from(nightlyWasteLogsTable)
+        .where(eq(nightlyWasteLogsTable.hostId, masjidId))
+        .limit(1);
+
+      if (existingLogs.length === 0) {
+        const logRows: Array<{
+          hostId: number;
+          eventDate: string;
+          eventType: string;
+          platesCooked: number;
+          platesServed: number;
+          platesLeftover: number;
+          rescuedByOrgs: number;
+          rescuedByOpenTable: number;
+          wastedPlates: number;
+          isSample: boolean;
+          notes: string | null;
+        }> = [];
+
+        const pad = (n: number) => String(n).padStart(2, "0");
+        const today = new Date();
+        for (let daysBack = 21; daysBack >= 1; daysBack--) {
+          const d = new Date(today.getTime() - daysBack * 24 * 60 * 60 * 1000);
+          const ymd = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+          const dow = d.getUTCDay(); // 0=Sun, 5=Fri, 6=Sat
+          const weekIdx = Math.floor((21 - daysBack) / 7); // 0, 1, 2
+
+          let platesCooked: number;
+          let platesServed: number;
+          let eventType = "iftar";
+
+          if (dow === 5) {
+            // Fridays: ~35% over-cooking
+            platesCooked = [330, 320, 340][weekIdx] ?? 330;
+            platesServed = [242, 236, 252][weekIdx] ?? 242;
+          } else if (dow === 6) {
+            // Saturdays: ~28% over-cooking
+            platesCooked = [295, 285, 300][weekIdx] ?? 290;
+            platesServed = [230, 222, 236][weekIdx] ?? 228;
+          } else if (dow === 0) {
+            // Sundays: ~25% over-cooking
+            platesCooked = [275, 265, 280][weekIdx] ?? 275;
+            platesServed = [220, 212, 224][weekIdx] ?? 218;
+            eventType = weekIdx === 1 ? "community_dinner" : "iftar";
+          } else if (dow === 4) {
+            // Thursdays: ~18% over-cooking
+            platesCooked = [245, 255, 250][weekIdx] ?? 250;
+            platesServed = [208, 214, 212][weekIdx] ?? 210;
+          } else {
+            // Mon–Wed weeknights: ~10% over-cooking
+            const baseServed = [165, 172, 168][weekIdx] ?? 168;
+            const offset = (dow - 1) * 4;
+            platesServed = baseServed + offset;
+            platesCooked = Math.round(platesServed * 1.1);
+          }
+
+          const platesLeftover = Math.max(0, platesCooked - platesServed);
+          const rescuedByOrgs = Math.round(platesLeftover * 0.65);
+          const rescuedByOpenTable = Math.round(platesLeftover * 0.23);
+          const wastedPlates = Math.max(
+            0,
+            platesLeftover - rescuedByOrgs - rescuedByOpenTable,
+          );
+
+          logRows.push({
+            hostId: masjidId,
+            eventDate: ymd,
+            eventType,
+            platesCooked,
+            platesServed,
+            platesLeftover,
+            rescuedByOrgs,
+            rescuedByOpenTable,
+            wastedPlates,
+            isSample: true,
+            notes: null,
+          });
+        }
+
+        await db.insert(nightlyWasteLogsTable).values(logRows);
+        logger.info("Seeded 21 nightly waste logs for Campbellton Islamic Centre");
       }
     }
 

@@ -16,6 +16,7 @@ import PostFood from '@/pages/post';
 import Find from '@/pages/find';
 import Account from '@/pages/account';
 import OpenTables from '@/pages/open-tables';
+import Insights from '@/pages/insights';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } });
 
@@ -44,7 +45,7 @@ function Router() {
           <Route path="/" component={Landing} />
           <Route path="/login" component={Login} />
           <Route path="/signup" component={Signup} />
-          {['/tonight', '/post', '/find', '/account'].includes(loc) ? <Route><Redirect to="/login" /></Route> : <Route component={NotFound} />}
+          {['/tonight', '/post', '/insights', '/find', '/account'].includes(loc) ? <Route><Redirect to="/login" /></Route> : <Route component={NotFound} />}
         </Switch>
       </RoutedErrorBoundary>
     );
@@ -68,6 +69,7 @@ function Router() {
           <Route path="/signup"><Redirect to={home} /></Route>
           <Route path="/tonight">{isHost ? <Tonight /> : <Redirect to={home} />}</Route>
           <Route path="/post">{isHost ? <PostFood /> : <Redirect to={home} />}</Route>
+          <Route path="/insights">{isHost ? <Insights /> : <Redirect to={home} />}</Route>
           <Route path="/find">{isRecv ? <Find /> : <Redirect to={home} />}</Route>
           <Route path="/account" component={Account} />
           <Route component={NotFound} />

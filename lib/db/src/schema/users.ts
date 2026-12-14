@@ -24,6 +24,7 @@ export const usersTable = pgTable("users", {
   maxTravelDistanceKm: doublePrecision("max_travel_distance_km"),
   verified: boolean("verified").notNull().default(false),
   savedPickupNotes: text("saved_pickup_notes"),
+  costPerPlateCad: doublePrecision("cost_per_plate_cad").notNull().default(8),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

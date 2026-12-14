@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
+  BarChart3,
   Building2,
   Check,
   ChevronDown,
@@ -78,6 +79,7 @@ export function AppShell({
       ? [
           { href: "/tonight", label: "Tonight", icon: Moon },
           { href: "/post", label: "Post", icon: Plus },
+          { href: "/insights", label: "Insights", icon: BarChart3 },
         ]
       : []),
     ...(isRecv ? [{ href: "/find", label: "Find food", icon: Search }] : []),

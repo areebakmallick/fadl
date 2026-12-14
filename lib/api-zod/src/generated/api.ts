@@ -874,6 +874,110 @@ export const DeclineOfferResponse = zod.object({
 
 
 /**
+ * @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host
+ */
+export const GetHostWasteInsightsResponse = zod.object({
+  "hasSampleData": zod.boolean(),
+  "costPerPlateCad": zod.number(),
+  "todayPrefillLeftover": zod.int(),
+  "logs": zod.array(zod.object({
+  "id": zod.int(),
+  "eventDate": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "platesCooked": zod.int(),
+  "platesServed": zod.int(),
+  "platesLeftover": zod.int(),
+  "rescuedByOrgs": zod.int(),
+  "rescuedByOpenTable": zod.int(),
+  "wastedPlates": zod.int(),
+  "isSample": zod.boolean(),
+  "notes": zod.string().nullable()
+})),
+  "dayOfWeek": zod.array(zod.object({
+  "dayIndex": zod.int(),
+  "dayName": zod.string(),
+  "nightsCount": zod.int(),
+  "avgCooked": zod.int(),
+  "avgServed": zod.int(),
+  "overcookPct": zod.int()
+})),
+  "plainEnglishSummary": zod.array(zod.string()),
+  "suggestion": zod.union([zod.object({
+  "dayNamePlural": zod.string(),
+  "sampleCount": zod.int(),
+  "currentAvgCooked": zod.int(),
+  "suggestedCooked": zod.int(),
+  "platesSaved": zod.int(),
+  "estimatedSavingsCad": zod.int(),
+  "message": zod.string()
+}),zod.null()]),
+  "destinations": zod.object({
+  "rescuedByOrgs": zod.int(),
+  "rescuedByOpenTable": zod.int(),
+  "wasted": zod.int(),
+  "totalLeftover": zod.int()
+})
+})
+
+
+/**
+ * @summary Log a 15-second nightly cooking/leftover entry
+ */
+export const createNightlyWasteLogBodyPlatesCookedMin = 1;
+
+export const createNightlyWasteLogBodyPlatesServedMin = 0;
+
+export const createNightlyWasteLogBodyPlatesLeftoverMin = 0;
+
+
+
+export const CreateNightlyWasteLogBody = zod.object({
+  "eventDate": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "platesCooked": zod.int().min(createNightlyWasteLogBodyPlatesCookedMin),
+  "platesServed": zod.int().min(createNightlyWasteLogBodyPlatesServedMin),
+  "platesLeftover": zod.int().min(createNightlyWasteLogBodyPlatesLeftoverMin),
+  "notes": zod.string().nullish()
+})
+
+export const CreateNightlyWasteLogResponse = zod.object({
+  "id": zod.int(),
+  "eventDate": zod.string(),
+  "eventType": zod.enum(['iftar', 'eid_event', 'community_dinner', 'wedding_walima', 'conference', 'other']),
+  "platesCooked": zod.int(),
+  "platesServed": zod.int(),
+  "platesLeftover": zod.int(),
+  "rescuedByOrgs": zod.int(),
+  "rescuedByOpenTable": zod.int(),
+  "wastedPlates": zod.int(),
+  "isSample": zod.boolean(),
+  "notes": zod.string().nullable()
+})
+
+
+/**
+ * @summary Update host's editable cost-per-plate setting (CAD)
+ */
+export const updateCostPerPlateBodyCostPerPlateCadMin = 0.5;
+export const updateCostPerPlateBodyCostPerPlateCadMax = 200;
+
+
+
+export const UpdateCostPerPlateBody = zod.object({
+  "costPerPlateCad": zod.number().min(updateCostPerPlateBodyCostPerPlateCadMin).max(updateCostPerPlateBodyCostPerPlateCadMax)
+})
+
+export const updateCostPerPlateResponseCostPerPlateCadMin = 0.5;
+export const updateCostPerPlateResponseCostPerPlateCadMax = 200;
+
+
+
+export const UpdateCostPerPlateResponse = zod.object({
+  "costPerPlateCad": zod.number().min(updateCostPerPlateResponseCostPerPlateCadMin).max(updateCostPerPlateResponseCostPerPlateCadMax)
+})
+
+
+/**
  * @summary Get the current receiver's standing claim settings
  */
 export const GetMyStandingClaimResponse = zod.object({

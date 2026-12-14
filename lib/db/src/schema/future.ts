@@ -87,6 +87,10 @@ export const nightlyWasteLogsTable = pgTable("nightly_waste_logs", {
   platesCooked: integer("plates_cooked").notNull(),
   platesServed: integer("plates_served").notNull(),
   platesLeftover: integer("plates_leftover").notNull(),
+  rescuedByOrgs: integer("rescued_by_orgs").notNull().default(0),
+  rescuedByOpenTable: integer("rescued_by_open_table").notNull().default(0),
+  wastedPlates: integer("wasted_plates").notNull().default(0),
+  isSample: boolean("is_sample").notNull().default(false),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -96,3 +100,4 @@ export const nightlyWasteLogsTable = pgTable("nightly_waste_logs", {
 export type StandingClaimRow = typeof standingClaimsTable.$inferSelect;
 export type FoodOfferRow = typeof foodOffersTable.$inferSelect;
 export type FoodClaimRow = typeof foodClaimsTable.$inferSelect;
+export type NightlyWasteLogRow = typeof nightlyWasteLogsTable.$inferSelect;

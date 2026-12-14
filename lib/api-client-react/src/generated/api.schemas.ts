@@ -13,6 +13,91 @@ export interface OkResponse {
   ok: boolean;
 }
 
+export type EventType = typeof EventType[keyof typeof EventType];
+
+
+export const EventType = {
+  iftar: 'iftar',
+  eid_event: 'eid_event',
+  community_dinner: 'community_dinner',
+  wedding_walima: 'wedding_walima',
+  conference: 'conference',
+  other: 'other',
+} as const;
+
+export interface NightlyWasteLog {
+  id: number;
+  eventDate: string;
+  eventType: EventType;
+  platesCooked: number;
+  platesServed: number;
+  platesLeftover: number;
+  rescuedByOrgs: number;
+  rescuedByOpenTable: number;
+  wastedPlates: number;
+  isSample: boolean;
+  /** @nullable */
+  notes: string | null;
+}
+
+export interface CreateNightlyWasteLogInput {
+  eventDate: string;
+  eventType: EventType;
+  /** @minimum 1 */
+  platesCooked: number;
+  /** @minimum 0 */
+  platesServed: number;
+  /** @minimum 0 */
+  platesLeftover: number;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export interface UpdateCostPerPlateInput {
+  /**
+     * @minimum 0.5
+     * @maximum 200
+     */
+  costPerPlateCad: number;
+}
+
+export interface DayOfWeekOvercook {
+  dayIndex: number;
+  dayName: string;
+  nightsCount: number;
+  avgCooked: number;
+  avgServed: number;
+  overcookPct: number;
+}
+
+export interface CookingSuggestion {
+  dayNamePlural: string;
+  sampleCount: number;
+  currentAvgCooked: number;
+  suggestedCooked: number;
+  platesSaved: number;
+  estimatedSavingsCad: number;
+  message: string;
+}
+
+export interface LeftoverDestinations {
+  rescuedByOrgs: number;
+  rescuedByOpenTable: number;
+  wasted: number;
+  totalLeftover: number;
+}
+
+export interface WasteInsightsData {
+  hasSampleData: boolean;
+  costPerPlateCad: number;
+  todayPrefillLeftover: number;
+  logs: NightlyWasteLog[];
+  dayOfWeek: DayOfWeekOvercook[];
+  plainEnglishSummary: string[];
+  suggestion: CookingSuggestion | null;
+  destinations: LeftoverDestinations;
+}
+
 export interface ErrorResponse {
   error: string;
 }
@@ -49,18 +134,6 @@ export const ReceiverType = {
   seniors_residence: 'seniors_residence',
   community_group: 'community_group',
   masjid_outreach: 'masjid_outreach',
-} as const;
-
-export type EventType = typeof EventType[keyof typeof EventType];
-
-
-export const EventType = {
-  iftar: 'iftar',
-  eid_event: 'eid_event',
-  community_dinner: 'community_dinner',
-  wedding_walima: 'wedding_walima',
-  conference: 'conference',
-  other: 'other',
 } as const;
 
 export type QuantityUnit = typeof QuantityUnit[keyof typeof QuantityUnit];
