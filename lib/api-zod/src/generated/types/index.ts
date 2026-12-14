@@ -29,6 +29,7 @@ export * from './healthStatus';
 export * from './hostDashboardData';
 export * from './hostDashboardSummary';
 export * from './hostType';
+export * from './impactStats';
 export * from './leftoverDestinations';
 export * from './loginInput';
 export * from './nearbyFoodPost';

@@ -68,6 +68,80 @@ function computeOvercookPct(cooked: number, served: number): number {
   return Math.max(0, Math.round(((cooked - served) / served) * 100));
 }
 
+router.get("/impact", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const [logs, posts, pickedClaims, receiverUsers] = await Promise.all([
+      db.select().from(nightlyWasteLogsTable),
+      db
+        .select({
+          id: foodPostsTable.id,
+          totalPlates: foodPostsTable.totalPlates,
+          status: foodPostsTable.status,
+          openTableAt: foodPostsTable.openTableAt,
+          walkInPlatesTaken: foodPostsTable.walkInPlatesTaken,
+          isSample: foodPostsTable.isSample,
+        })
+        .from(foodPostsTable),
+      db
+        .select({
+          receiverId: foodClaimsTable.receiverId,
+          platesClaimed: foodClaimsTable.platesClaimed,
+          status: foodClaimsTable.status,
+        })
+        .from(foodClaimsTable)
+        .where(inArray(foodClaimsTable.status, ["claimed", "picked_up"])),
+      db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(inArray(usersTable.role, ["receiver", "both"])),
+    ]);
+
+    const logsRescued = logs.reduce(
+      (sum, l) => sum + l.rescuedByOrgs + l.rescuedByOpenTable,
+      0,
+    );
+    const liveClaimsRescued = pickedClaims.reduce(
+      (sum, c) => sum + c.platesClaimed,
+      0,
+    );
+    const liveWalkInsRescued = posts.reduce(
+      (sum, p) => sum + (p.walkInPlatesTaken ?? 0),
+      0,
+    );
+    const samplePickedUpPosts = posts
+      .filter((p) => p.isSample && p.status === "picked_up")
+      .reduce((sum, p) => sum + p.totalPlates, 0);
+
+    const platesRescued =
+      logsRescued + liveClaimsRescued + liveWalkInsRescued + samplePickedUpPosts;
+
+    const orgIds = new Set<number>([
+      ...receiverUsers.map((u) => u.id),
+      ...pickedClaims.map((c) => c.receiverId),
+    ]);
+
+    const liveOpenTables = posts.filter((p) => p.openTableAt !== null).length;
+    const loggedOpenTableNights = logs.filter(
+      (l) => l.rescuedByOpenTable > 0,
+    ).length;
+
+    const includesSampleData =
+      logs.some((l) => l.isSample) || posts.some((p) => p.isSample);
+
+    res.json({
+      platesRescued,
+      organizationsServed: orgIds.size,
+      openTablesShared: liveOpenTables + loggedOpenTableNights,
+      estimatedMealsSaved: platesRescued,
+      includesSampleData,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error computing impact stats");
+    res.status(500).json({ error: "Failed to load impact stats." });
+  }
+});
+
 router.get("/insights", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const user = await getSessionUser(req);

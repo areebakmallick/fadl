@@ -515,6 +515,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /impact:
+    get:
+      operationId: getImpactStats
+      tags: [insights]
+      summary: Public real-time impact counters pulled from the database
+      responses:
+        "200":
+          description: Impact metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImpactStats"
+
   /insights:
     get:
       operationId: getHostWasteInsights
@@ -726,6 +739,26 @@ components:
           type: boolean
       required:
         - ok
+
+    ImpactStats:
+      type: object
+      required:
+        - platesRescued
+        - organizationsServed
+        - openTablesShared
+        - estimatedMealsSaved
+        - includesSampleData
+      properties:
+        platesRescued:
+          type: integer
+        organizationsServed:
+          type: integer
+        openTablesShared:
+          type: integer
+        estimatedMealsSaved:
+          type: integer
+        includesSampleData:
+          type: boolean
 
     NightlyWasteLog:
       type: object

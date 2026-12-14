@@ -126,6 +126,13 @@ export function AppShell({
           <div className="flex items-center justify-between gap-2">
             <Wordmark light href={dashboardHref} />
             <div className="flex items-center gap-2">
+              <Link
+                href="/about"
+                data-testid="link-shell-about"
+                className="tap inline-flex min-h-9 items-center rounded-full px-2.5 py-1.5 text-xs font-medium text-[hsl(40_30%_85%)] hover:text-gold"
+              >
+                About
+              </Link>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -231,7 +238,16 @@ export function AppShell({
           </div>
         )}
       </header>
-      <main className="mx-auto max-w-xl px-4 pt-5 pb-nav">{children}</main>
+      <main className="mx-auto max-w-xl px-4 pt-5 pb-nav">
+        {children}
+        <footer className="mt-10 border-t border-border pt-5 pb-4 text-center text-xs text-muted-foreground space-y-1.5">
+          <div className="flex items-center justify-center gap-4 font-medium">
+            <Link href="/about" className="hover:text-foreground">About</Link>
+            <Link href="/open-tables" className="hover:text-foreground">Open tables</Link>
+          </div>
+          <p>Built for the Ramadan Global Buildathon 2026.</p>
+        </footer>
+      </main>
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[hsl(222_40%_22%)] bg-navy pb-[env(safe-area-inset-bottom)]">
         <div
           className="mx-auto grid max-w-xl"

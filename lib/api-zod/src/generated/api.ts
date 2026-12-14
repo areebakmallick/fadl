@@ -874,6 +874,18 @@ export const DeclineOfferResponse = zod.object({
 
 
 /**
+ * @summary Public real-time impact counters pulled from the database
+ */
+export const GetImpactStatsResponse = zod.object({
+  "platesRescued": zod.int(),
+  "organizationsServed": zod.int(),
+  "openTablesShared": zod.int(),
+  "estimatedMealsSaved": zod.int(),
+  "includesSampleData": zod.boolean()
+})
+
+
+/**
  * @summary Get waste insights, nightly logs, day-of-week over-cooking, cooking suggestion, and leftover destinations for the signed-in host
  */
 export const GetHostWasteInsightsResponse = zod.object({

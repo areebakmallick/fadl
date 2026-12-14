@@ -38,6 +38,7 @@ import type {
   PostStatus,
 } from "@workspace/api-client-react";
 import { StatusBadge, Countdown } from "@/components/brand";
+import { ImpactCounter } from "@/components/impact-counter";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
@@ -937,7 +938,7 @@ export default function Tonight() {
               />
             </svg>
             <p className="font-display mt-3 text-xl">
-              Nothing posted yet tonight.
+              No food posted tonight yet.
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               When iftar winds down, post what's left. It takes under 30
@@ -978,6 +979,8 @@ export default function Tonight() {
           </ul>
         </section>
       )}
+
+      <ImpactCounter compact />
     </div>
   );
 }

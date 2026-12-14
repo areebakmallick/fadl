@@ -17,6 +17,7 @@ import Find from '@/pages/find';
 import Account from '@/pages/account';
 import OpenTables from '@/pages/open-tables';
 import Insights from '@/pages/insights';
+import About from '@/pages/about';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } });
 
@@ -34,6 +35,14 @@ function Router() {
     return (
       <RoutedErrorBoundary>
         <OpenTables />
+      </RoutedErrorBoundary>
+    );
+  }
+
+  if (loc === '/about') {
+    return (
+      <RoutedErrorBoundary>
+        <About />
       </RoutedErrorBoundary>
     );
   }

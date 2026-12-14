@@ -39,6 +39,7 @@ import type {
   GeocodeResult,
   HealthStatus,
   HostDashboardData,
+  ImpactStats,
   LoginInput,
   NearbyPostsData,
   NightlyWasteLog,
@@ -1842,6 +1843,107 @@ export const useDeclineOffer = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getDeclineOfferMutationOptions(options), queryClient);
     }
+
+export const getGetImpactStatsUrl = () => {
+
+
+
+
+  return `/api/impact`
+}
+
+/**
+ * @summary Public real-time impact counters pulled from the database
+ */
+export const getImpactStats = async ( options?: Parameters<typeof customFetch>[1]): Promise<ImpactStats> => {
+
+  return customFetch<ImpactStats>(getGetImpactStatsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetImpactStatsQueryKey = () => {
+    return [
+    `/api/impact`
+    ] as const;
+    }
+
+
+export const getGetImpactStatsQueryOptions = <TData = Awaited<ReturnType<typeof getImpactStats>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getImpactStats>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetImpactStatsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getImpactStats>>> = ({ signal }) => getImpactStats({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getImpactStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetImpactStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getImpactStats>>>
+export type GetImpactStatsQueryError = ErrorType<unknown>
+
+
+/** @summary Public real-time impact counters pulled from the database */
+export function useGetImpactStats<TData = Awaited<ReturnType<typeof getImpactStats>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getImpactStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getImpactStats>>,
+          TError,
+          Awaited<ReturnType<typeof getImpactStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public real-time impact counters pulled from the database */
+export function useGetImpactStats<TData = Awaited<ReturnType<typeof getImpactStats>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getImpactStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getImpactStats>>,
+          TError,
+          Awaited<ReturnType<typeof getImpactStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public real-time impact counters pulled from the database */
+export function useGetImpactStats<TData = Awaited<ReturnType<typeof getImpactStats>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getImpactStats>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Public real-time impact counters pulled from the database */
+export function useGetImpactStats<TData = Awaited<ReturnType<typeof getImpactStats>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getImpactStats>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetImpactStatsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetHostWasteInsightsUrl = () => {
 

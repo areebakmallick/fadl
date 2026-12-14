@@ -13,6 +13,14 @@ export interface OkResponse {
   ok: boolean;
 }
 
+export interface ImpactStats {
+  platesRescued: number;
+  organizationsServed: number;
+  openTablesShared: number;
+  estimatedMealsSaved: number;
+  includesSampleData: boolean;
+}
+
 export type EventType = typeof EventType[keyof typeof EventType];
 
 

@@ -4,6 +4,7 @@ import { useDemoLogin, useListOpenTables, useLogoutAccount } from "@workspace/ap
 import type { DemoLoginInputDemoRole } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { Crescent, Stars } from "@/components/brand";
+import { ImpactCounter } from "@/components/impact-counter";
 import { useAuth, useRefreshSession, errMsg } from "@/lib/fadl";
 
 const DEMOS: { role: DemoLoginInputDemoRole; label: string; sub: string; icon: typeof Building2; to: string }[] = [
@@ -70,41 +71,50 @@ export default function Landing() {
               <Crescent className="h-6 w-6" />
               <span className="font-display text-2xl font-semibold">Fadl</span>
             </Link>
-            {user ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  href={dashboardHref}
-                  data-testid="link-dashboard"
-                  className="tap rounded-full bg-[hsl(222_45%_22%)] px-3.5 py-2 text-xs font-semibold text-gold ring-1 ring-[hsl(40_80%_55%/.35)]"
-                >
-                  Dashboard
-                </Link>
-                <button
-                  type="button"
-                  data-testid="button-landing-logout"
-                  disabled={logout.isPending}
-                  onClick={() =>
-                    logout.mutate(undefined, {
-                      onSuccess: async () => {
-                        await refresh();
-                      },
-                      onError: (e) =>
-                        toast({
-                          title: "Log out failed",
-                          description: errMsg(e),
-                          variant: "destructive",
-                        }),
-                    })
-                  }
-                  className="tap inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Log out</span>
-                </button>
-              </div>
-            ) : (
-              <Link href="/login" data-testid="link-signin" className="tap rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]">Sign in</Link>
-            )}
+            <div className="flex items-center gap-2">
+              <Link
+                href="/about"
+                data-testid="link-header-about"
+                className="tap rounded-full px-3 py-2 text-xs font-semibold text-[hsl(40_35%_88%)] hover:text-gold"
+              >
+                About
+              </Link>
+              {user ? (
+                <>
+                  <Link
+                    href={dashboardHref}
+                    data-testid="link-dashboard"
+                    className="tap rounded-full bg-[hsl(222_45%_22%)] px-3.5 py-2 text-xs font-semibold text-gold ring-1 ring-[hsl(40_80%_55%/.35)]"
+                  >
+                    Dashboard
+                  </Link>
+                  <button
+                    type="button"
+                    data-testid="button-landing-logout"
+                    disabled={logout.isPending}
+                    onClick={() =>
+                      logout.mutate(undefined, {
+                        onSuccess: async () => {
+                          await refresh();
+                        },
+                        onError: (e) =>
+                          toast({
+                            title: "Log out failed",
+                            description: errMsg(e),
+                            variant: "destructive",
+                          }),
+                      })
+                    }
+                    className="tap inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Log out</span>
+                  </button>
+                </>
+              ) : (
+                <Link href="/login" data-testid="link-signin" className="tap rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-[hsl(40_45%_95%/.25)]">Sign in</Link>
+              )}
+            </div>
           </div>
           <div className="mt-14 rise" style={{ animationDelay: ".1s" }}>
             <Crescent className="h-14 w-14" />
@@ -147,30 +157,41 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-xl px-5 py-12">
-        <h2 className="font-display text-3xl font-semibold">How it works</h2>
-        <ol className="mt-6 space-y-4">
-          {STEPS.map(({ icon: Icon, t, d }, i) => (
-            <li key={t} className="card-warm flex gap-4 p-5 rise" style={{ animationDelay: `${0.1 * i}s` }}>
-              <div className="flex flex-col items-center">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-navy text-gold"><Icon className="h-5 w-5" /></span>
-              </div>
-              <div>
-                <p className="font-num text-xs text-muted-foreground">0{i + 1}</p>
-                <h3 className="font-display text-xl font-semibold">{t}</h3>
-                <p className="mt-1 text-muted-foreground">{d}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-8 rounded-2xl bg-[hsl(42_85%_90%)] p-5 text-[hsl(222_55%_16%)]">
+      <section className="mx-auto max-w-xl px-5 py-10 space-y-10">
+        <ImpactCounter />
+
+        <div>
+          <h2 className="font-display text-3xl font-semibold">How it works</h2>
+          <ol className="mt-6 space-y-4">
+            {STEPS.map(({ icon: Icon, t, d }, i) => (
+              <li key={t} className="card-warm flex gap-4 p-5 rise" style={{ animationDelay: `${0.1 * i}s` }}>
+                <div className="flex flex-col items-center">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-navy text-gold"><Icon className="h-5 w-5" /></span>
+                </div>
+                <div>
+                  <p className="font-num text-xs text-muted-foreground">0{i + 1}</p>
+                  <h3 className="font-display text-xl font-semibold">{t}</h3>
+                  <p className="mt-1 text-muted-foreground">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <p className="rounded-2xl bg-[hsl(42_85%_90%)] p-5 text-[hsl(222_55%_16%)]">
           Works for <strong>masjids</strong>, <strong>MSAs</strong>, <strong>community groups</strong>, and <strong>event venues</strong> — anywhere a long table ends with full trays.
         </p>
-        <div className="mt-8 grid gap-3">
+        <div className="grid gap-3">
           <Link href="/signup" data-testid="link-signup" className="tap btn-navy flex items-center justify-center gap-2">Create account <ArrowRight className="h-4 w-4" /></Link>
           <Link href="/login" data-testid="link-login" className="tap card-warm flex min-h-14 items-center justify-center font-semibold">Sign in</Link>
         </div>
-        <p className="mt-10 text-center text-xs text-muted-foreground">Built for volunteers at 9 PM, one hand free.</p>
+        <footer className="border-t border-border pt-6 text-center text-xs text-muted-foreground space-y-2">
+          <div className="flex items-center justify-center gap-4 font-medium">
+            <Link href="/about" data-testid="link-footer-about" className="hover:text-foreground">About Fadl</Link>
+            <Link href="/open-tables" className="hover:text-foreground">Open tables</Link>
+          </div>
+          <p>Built for the Ramadan Global Buildathon 2026.</p>
+        </footer>
       </section>
     </div>
   );

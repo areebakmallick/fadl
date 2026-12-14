@@ -323,10 +323,18 @@ export default function OpenTables() {
               <ArrowLeft className="h-3.5 w-3.5" />
               {user ? "Back to app" : "Home"}
             </Link>
-            <Link href="/" className="inline-flex items-center gap-1.5">
-              <Crescent className="h-5 w-5" />
-              <span className="font-display text-xl font-semibold">Fadl</span>
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/about"
+                className="tap text-xs font-semibold text-[hsl(40_30%_85%)] hover:text-gold"
+              >
+                About
+              </Link>
+              <Link href="/" className="inline-flex items-center gap-1.5">
+                <Crescent className="h-5 w-5" />
+                <span className="font-display text-xl font-semibold">Fadl</span>
+              </Link>
+            </div>
           </div>
           <h1 className="font-display mt-6 text-4xl font-semibold leading-tight">
             Open tables near you
@@ -384,6 +392,14 @@ export default function OpenTables() {
         ) : (
           data.tables.map((t, i) => <OpenTableCard key={t.id} t={t} i={i} />)
         )}
+
+        <footer className="border-t border-border pt-6 text-center text-xs text-muted-foreground space-y-2">
+          <div className="flex items-center justify-center gap-4 font-medium">
+            <Link href="/" className="hover:text-foreground">Home</Link>
+            <Link href="/about" className="hover:text-foreground">About</Link>
+          </div>
+          <p>Built for the Ramadan Global Buildathon 2026.</p>
+        </footer>
       </main>
     </div>
   );
