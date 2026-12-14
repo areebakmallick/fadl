@@ -41,7 +41,12 @@ export default function Signup() {
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-md px-5 py-8 pb-16">
-      <Wordmark />
+      <div className="flex items-center justify-between gap-2">
+        <Wordmark />
+        <Link href="/about" className="tap rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground">
+          About
+        </Link>
+      </div>
       <h1 className="font-display mt-8 text-4xl font-semibold rise">Join Fadl</h1>
       <p className="mt-2 text-muted-foreground">Two minutes now, many plates saved later.</p>
       <form onSubmit={submit} className="mt-8 space-y-6">
@@ -75,14 +80,22 @@ export default function Signup() {
           <label className="block"><Label>Phone</Label><input data-testid="input-contact-phone" required minLength={7} type="tel" className="field" value={f.contactPhone} onChange={set("contactPhone")} /></label>
         </div>
         <div><Label>Address</Label><AddressField address={f.address} onAddress={(v) => setF((p) => ({ ...p, address: v }))} coords={coords} onCoords={setCoords} /></div>
-        <label className="block"><Label>Email</Label><input data-testid="input-email" type="email" required className="field" value={f.email} onChange={set("email")} /></label>
-        <label className="block"><Label>Password</Label><input data-testid="input-password" type="password" required minLength={6} className="field" value={f.password} onChange={set("password")} /></label>
+        <label className="block"><Label>Email</Label><input data-testid="input-email" type="email" required autoComplete="email" className="field" value={f.email} onChange={set("email")} /></label>
+        <label className="block"><Label>Password</Label><input data-testid="input-password" type="password" required minLength={6} autoComplete="new-password" className="field" value={f.password} onChange={set("password")} /></label>
         {reg.isError && <p data-testid="text-signup-error" className="rounded-xl bg-[hsl(4_60%_94%)] p-3 text-sm text-destructive">{errMsg(reg.error)}</p>}
         <button data-testid="button-signup" disabled={reg.isPending} className="tap btn-gold flex w-full items-center justify-center">
           {reg.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create account"}
         </button>
         <p className="text-center text-sm text-muted-foreground">Already on Fadl? <Link href="/login" data-testid="link-login" className="font-semibold text-foreground underline decoration-[hsl(40_80%_55%)] decoration-2 underline-offset-4">Sign in</Link></p>
       </form>
+      <footer className="mt-10 border-t border-border pt-6 text-center text-xs text-muted-foreground space-y-2">
+        <div className="flex items-center justify-center gap-4 font-medium">
+          <Link href="/" className="hover:text-foreground">Home</Link>
+          <Link href="/open-tables" className="hover:text-foreground">Open tables</Link>
+          <Link href="/about" className="hover:text-foreground">About</Link>
+        </div>
+        <p>Built for the Ramadan Global Buildathon 2026.</p>
+      </footer>
     </div>
   );
 }
