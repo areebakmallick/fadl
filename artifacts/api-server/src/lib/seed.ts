@@ -53,7 +53,7 @@ export const DEMO_ACCOUNTS = {
     address: "247 Gerrard St E, Toronto, ON M5A 2G1",
     latitude: 43.6625,
     longitude: -79.3695,
-    contactName: "Bilal Ahmed",
+    contactName: "Bilal Hassan",
     contactPhone: "(416) 555-0174",
     maxTravelDistanceKm: 10,
     verified: true,
@@ -83,9 +83,9 @@ export async function seedDemoData(): Promise<void> {
 
       if (existing[0]) {
         accountIds[key] = existing[0].id;
-        // One-time idempotent cleanup if an older DB still has "Br. Ahmed" for Campbellton Islamic Centre
+        // One-time idempotent cleanup if an older DB still has "Br. Ahmed" or "Bilal Ahmed"
         if (
-          key === "masjid" &&
+          (key === "masjid" || key === "student_group") &&
           (existing[0].savedPickupNotes?.toLowerCase().includes("ahmed") ||
             existing[0].contactName.toLowerCase().includes("ahmed"))
         ) {
@@ -792,13 +792,30 @@ export async function refreshLiveSampleData(
   }
 }
 
+let lastSampleRefreshAt = 0;
+let inFlightSampleRefresh: Promise<void> | null = null;
 let sampleRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
+export async function ensureFreshSampleData(): Promise<void> {
+  const FIFTY_FIVE_MIN_MS = 55 * 60 * 1000;
+  if (Date.now() - lastSampleRefreshAt < FIFTY_FIVE_MIN_MS) return;
+  if (!inFlightSampleRefresh) {
+    inFlightSampleRefresh = refreshLiveSampleData().finally(() => {
+      lastSampleRefreshAt = Date.now();
+      inFlightSampleRefresh = null;
+    });
+  }
+  await inFlightSampleRefresh;
+}
+
 export function startSampleRefreshScheduler(): void {
+  lastSampleRefreshAt = Date.now();
   if (sampleRefreshTimer) return;
   const ONE_HOUR_MS = 60 * 60 * 1000;
   sampleRefreshTimer = setInterval(() => {
-    void refreshLiveSampleData();
+    void refreshLiveSampleData().then(() => {
+      lastSampleRefreshAt = Date.now();
+    });
   }, ONE_HOUR_MS);
   sampleRefreshTimer.unref();
 }

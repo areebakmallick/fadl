@@ -21,6 +21,7 @@ import {
   SkipOfferWaitParams,
 } from "@workspace/api-zod";
 import { getSessionUser } from "../lib/auth";
+import { ensureFreshSampleData } from "../lib/seed";
 import {
   processWaterfallTimers,
   recalculatePostStatus,
@@ -264,6 +265,7 @@ router.get("/posts/nearby", async (req, res) => {
   }
 
   try {
+    await ensureFreshSampleData();
     await processWaterfallTimers();
 
     // Never include host's own posts
@@ -476,6 +478,7 @@ router.post("/posts", async (req, res) => {
 router.get("/open-tables", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
+    await ensureFreshSampleData();
     await processWaterfallTimers();
     const now = new Date();
 
