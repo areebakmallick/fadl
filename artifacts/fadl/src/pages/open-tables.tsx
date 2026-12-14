@@ -165,9 +165,16 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
       <div className="space-y-4 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {EVENT_LABELS[t.eventType]} · {t.hostName}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {EVENT_LABELS[t.eventType]} · {t.hostName}
+              </p>
+              {t.isSample && (
+                <span className="rounded-full bg-[hsl(42_85%_88%)] px-2 py-0.5 text-[10px] font-bold text-[hsl(32_75%_26%)]">
+                  Sample
+                </span>
+              )}
+            </div>
             <h2 className="font-display text-2xl font-semibold leading-tight">
               {t.dishName}
             </h2>
@@ -379,6 +386,7 @@ export default function OpenTables() {
         directionsUrl: mapsDirectionsUrl(t.hostAddress, t.hostLatitude, t.hostLongitude),
         showOnMyWay: true,
         sentOnMyWay: alreadySent,
+        isSample: t.isSample,
       };
     });
 

@@ -522,6 +522,7 @@ router.get("/open-tables", async (req, res) => {
       ).toISOString(),
       openTableCountUpdated: Boolean(post.openTableCountUpdated),
       onMyWayCount: post.onMyWayCount ?? 0,
+      isSample: Boolean(post.isSample),
       hostName: host.organizationName,
       hostType: host.hostType ?? null,
       hostAddress: host.address,

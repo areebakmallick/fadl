@@ -18,6 +18,7 @@ export interface FoodMapPin {
   directionsUrl: string;
   showOnMyWay?: boolean;
   sentOnMyWay?: boolean;
+  isSample?: boolean;
 }
 
 export interface UserLocationDot {
@@ -78,6 +79,12 @@ function buildPopupElement(
   root.style.minWidth = "200px";
   root.style.color = "#14213D";
 
+  const hostRow = document.createElement("div");
+  hostRow.style.display = "flex";
+  hostRow.style.alignItems = "center";
+  hostRow.style.justifyContent = "space-between";
+  hostRow.style.gap = "6px";
+
   const hostEl = document.createElement("div");
   hostEl.textContent = pin.hostName;
   hostEl.style.fontSize = "11px";
@@ -85,7 +92,22 @@ function buildPopupElement(
   hostEl.style.color = "#64748B";
   hostEl.style.textTransform = "uppercase";
   hostEl.style.letterSpacing = "0.04em";
-  root.appendChild(hostEl);
+  hostRow.appendChild(hostEl);
+
+  if (pin.isSample) {
+    const samplePill = document.createElement("span");
+    samplePill.textContent = "Sample";
+    samplePill.style.fontSize = "10px";
+    samplePill.style.fontWeight = "700";
+    samplePill.style.padding = "1px 6px";
+    samplePill.style.borderRadius = "9999px";
+    samplePill.style.background = "#FEF3C7";
+    samplePill.style.color = "#92400E";
+    samplePill.style.flexShrink = "0";
+    hostRow.appendChild(samplePill);
+  }
+
+  root.appendChild(hostRow);
 
   const dishEl = document.createElement("div");
   dishEl.textContent = pin.dishName;

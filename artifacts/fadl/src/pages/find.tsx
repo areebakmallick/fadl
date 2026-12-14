@@ -558,9 +558,16 @@ function FoodCard({
       <div className="space-y-3.5 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {EVENT_LABELS[p.eventType]} · {p.hostName}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {EVENT_LABELS[p.eventType]} · {p.hostName}
+              </p>
+              {p.isSample && (
+                <span className="rounded-full bg-[hsl(42_85%_88%)] px-2 py-0.5 text-[10px] font-bold text-[hsl(32_75%_26%)]">
+                  Sample
+                </span>
+              )}
+            </div>
             <h3 className="font-display text-2xl font-semibold leading-tight">
               {p.dishName}
             </h3>
@@ -1026,6 +1033,7 @@ export default function Find() {
         badgeText: `Offered · ${p.offeredPlates ?? p.platesRemaining} plates`,
         pickupDeadline: p.pickupDeadline,
         directionsUrl: mapsDirectionsUrl(p.hostAddress, p.hostLatitude, p.hostLongitude),
+        isSample: p.isSample,
       })),
     ...(data?.posts ?? [])
       .filter((p) => p.hostLatitude != null && p.hostLongitude != null)
@@ -1050,6 +1058,7 @@ export default function Find() {
           badgeText: `${p.platesRemaining} plates left`,
           pickupDeadline: p.pickupDeadline,
           directionsUrl: mapsDirectionsUrl(p.hostAddress, p.hostLatitude, p.hostLongitude),
+          isSample: p.isSample,
         };
       }),
   ];

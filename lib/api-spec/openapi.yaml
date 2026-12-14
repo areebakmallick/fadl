@@ -1547,6 +1547,7 @@ components:
         - openTableUpdatedAt
         - openTableCountUpdated
         - onMyWayCount
+        - isSample
         - hostName
         - hostType
         - hostAddress
@@ -1591,6 +1592,8 @@ components:
           type: boolean
         onMyWayCount:
           type: integer
+        isSample:
+          type: boolean
         hostName:
           type: string
         hostType:

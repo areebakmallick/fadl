@@ -31,6 +31,7 @@ export interface OpenTablePost {
   openTableUpdatedAt: string;
   openTableCountUpdated: boolean;
   onMyWayCount: number;
+  isSample: boolean;
   hostName: string;
   /** @nullable */
   hostType: string | null;

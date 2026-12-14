@@ -663,6 +663,7 @@ export const ListOpenTablesResponse = zod.object({
   "openTableUpdatedAt": zod.string(),
   "openTableCountUpdated": zod.boolean(),
   "onMyWayCount": zod.int(),
+  "isSample": zod.boolean(),
   "hostName": zod.string(),
   "hostType": zod.string().nullable(),
   "hostAddress": zod.string(),

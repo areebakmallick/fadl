@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { seedDemoData } from "./lib/seed";
+import { seedDemoData, startSampleRefreshScheduler } from "./lib/seed";
 import { startExpirationScheduler } from "./lib/expiration";
 
 const rawPort = process.env["PORT"];
@@ -20,6 +20,7 @@ if (Number.isNaN(port) || port <= 0) {
 async function start() {
   await seedDemoData();
   startExpirationScheduler();
+  startSampleRefreshScheduler();
 
   app.listen(port, (err) => {
     if (err) {
