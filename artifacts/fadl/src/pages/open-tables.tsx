@@ -118,8 +118,7 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
           setSentOnMyWay(true);
           qc.invalidateQueries({ queryKey: getListOpenTablesQueryKey() });
           toast({
-            title: "Host notified",
-            description: `${t.hostName} knows someone is on their way.`,
+            title: "Thanks — the host knows you're coming",
           });
         },
         onError: (e) =>
@@ -241,36 +240,33 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            data-testid={`button-on-my-way-${t.id}`}
-            disabled={sentOnMyWay || onMyWayMut.isPending}
-            onClick={handleOnMyWay}
-            className={`tap flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${
-              sentOnMyWay
-                ? "bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]"
-                : "bg-gold text-[hsl(222_55%_13%)]"
-            }`}
-          >
-            {sentOnMyWay ? (
-              <>
-                <Check className="h-4 w-4" />
-                On my way
-              </>
-            ) : (
-              <>
-                <Navigation className="h-4 w-4" />
-                I'm on my way
-              </>
-            )}
-          </button>
+        <div className="space-y-2.5">
+          {sentOnMyWay ? (
+            <div
+              data-testid={`text-on-my-way-thanks-${t.id}`}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[hsl(158_40%_90%)] px-4 py-3 text-center text-sm font-semibold text-[hsl(158_45%_24%)]"
+            >
+              <Check className="h-4 w-4 shrink-0" />
+              <span>Thanks — the host knows you're coming</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid={`button-on-my-way-${t.id}`}
+              disabled={onMyWayMut.isPending}
+              onClick={handleOnMyWay}
+              className="tap flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 text-sm font-bold text-[hsl(222_55%_13%)] shadow-sm disabled:opacity-50"
+            >
+              <Navigation className="h-4 w-4" />
+              I'm on my way
+            </button>
+          )}
           <a
             href={dirUrl}
             target="_blank"
             rel="noopener noreferrer"
             data-testid={`link-open-table-directions-${t.id}`}
-            className="tap btn-navy flex min-h-12 items-center justify-center gap-1.5 px-3 text-sm"
+            className="tap btn-navy flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm"
           >
             <ExternalLink className="h-4 w-4 text-gold" />
             Get directions
