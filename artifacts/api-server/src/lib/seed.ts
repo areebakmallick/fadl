@@ -47,15 +47,15 @@ export const DEMO_ACCOUNTS = {
     organizationName: "Campus MSA",
     hostType: "msa",
     receiverType: "student_association",
-    address: "350 Victoria St, Toronto, ON M5B 2K3",
-    latitude: 43.6655,
-    longitude: -79.3712,
-    contactName: "Yusuf Patel",
+    address: "247 Gerrard St E, Toronto, ON M5A 2G1",
+    latitude: 43.6625,
+    longitude: -79.3695,
+    contactName: "Bilal Ahmed",
     contactPhone: "(416) 555-0174",
     maxTravelDistanceKm: 10,
     verified: true,
     savedPickupNotes:
-      "Student Centre north loading door — call Yusuf when pulling up.",
+      "Student Centre north door — call Bilal when pulling up.",
   },
 };
 
@@ -276,7 +276,7 @@ export async function seedDemoData(): Promise<void> {
             isHalal: true,
             isVegetarian: false,
             pickupNotes:
-              "Student Centre north loading door — call Yusuf when pulling up.",
+              "Student Centre north door — call Bilal when pulling up.",
             status: "picked_up",
             isSample: true,
             createdAt: nightsAgo(2, -1),
@@ -359,6 +359,10 @@ export async function seedDemoData(): Promise<void> {
           status: "available",
           openToAllAt: now,
           openTableAt: now,
+          openTableStatus: "plenty",
+          openTableUpdatedAt: now,
+          openTableCountUpdated: false,
+          onMyWayCount: 0,
           walkInPlatesTaken: 0,
           isSample: false,
         });

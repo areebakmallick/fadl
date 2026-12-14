@@ -11,6 +11,7 @@ import {
   MapPin,
   Navigation,
   RefreshCw,
+  Users,
   UtensilsCrossed,
 } from "lucide-react";
 import {
@@ -168,21 +169,23 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
             </h2>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
-            <span
-              data-testid={`open-table-status-${t.id}`}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${avail.cls}`}
-            >
-              <span className={`h-2 w-2 rounded-full ${avail.dot}`} />
-              {avail.label}
-            </span>
-            {showApproxPlates && (
+            <div className="flex items-center gap-2">
+              {showApproxPlates && (
+                <span
+                  data-testid={`open-table-plates-${t.id}`}
+                  className="font-num text-sm font-bold text-foreground"
+                >
+                  ~{t.platesRemaining} plates
+                </span>
+              )}
               <span
-                data-testid={`open-table-plates-${t.id}`}
-                className="font-num text-xs font-semibold text-foreground"
+                data-testid={`open-table-status-${t.id}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${avail.cls}`}
               >
-                ~{t.platesRemaining} plates left
+                <span className={`h-2 w-2 rounded-full ${avail.dot}`} />
+                {avail.label}
               </span>
-            )}
+            </div>
             <span
               data-testid={`open-table-updated-${t.id}`}
               className="text-[11px] text-muted-foreground"
@@ -241,26 +244,16 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
         </div>
 
         <div className="space-y-2.5">
-          {sentOnMyWay ? (
-            <div
-              data-testid={`text-on-my-way-thanks-${t.id}`}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[hsl(158_40%_90%)] px-4 py-3 text-center text-sm font-semibold text-[hsl(158_45%_24%)]"
-            >
-              <Check className="h-4 w-4 shrink-0" />
-              <span>Thanks — the host knows you're coming</span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              data-testid={`button-on-my-way-${t.id}`}
-              disabled={onMyWayMut.isPending}
-              onClick={handleOnMyWay}
-              className="tap flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 text-sm font-bold text-[hsl(222_55%_13%)] shadow-sm disabled:opacity-50"
-            >
-              <Navigation className="h-4 w-4" />
-              I'm on my way
-            </button>
-          )}
+          <p
+            data-testid={`open-table-on-my-way-count-${t.id}`}
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground"
+          >
+            <Users className="h-3.5 w-3.5 text-[hsl(36_75%_40%)]" />
+            {t.onMyWayCount === 1
+              ? "1 person on their way"
+              : `${t.onMyWayCount} people on their way`}
+          </p>
+
           <a
             href={dirUrl}
             target="_blank"
@@ -271,6 +264,30 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
             <ExternalLink className="h-4 w-4 text-gold" />
             Get directions
           </a>
+
+          <button
+            type="button"
+            data-testid={`button-on-my-way-${t.id}`}
+            disabled={sentOnMyWay || onMyWayMut.isPending}
+            onClick={handleOnMyWay}
+            className={`tap flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors ${
+              sentOnMyWay
+                ? "cursor-default bg-[hsl(158_40%_90%)] text-[hsl(158_45%_24%)]"
+                : "bg-gold text-[hsl(222_55%_13%)] shadow-sm disabled:opacity-50"
+            }`}
+          >
+            {sentOnMyWay ? (
+              <>
+                <Check className="h-4 w-4 shrink-0" />
+                <span>Thanks — the host knows you're coming ✓</span>
+              </>
+            ) : (
+              <>
+                <Navigation className="h-4 w-4" />
+                <span>I'm on my way</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </article>
