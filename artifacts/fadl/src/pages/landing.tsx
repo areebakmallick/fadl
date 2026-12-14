@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck, LogOut, Utensils } from "lucide-react";
+import { Building2, HeartHandshake, GraduationCap, Loader2, ArrowRight, Camera, Send, Truck, LogOut, Utensils, X, Sparkles } from "lucide-react";
 import { useDemoLogin, useListOpenTables, useLogoutAccount } from "@workspace/api-client-react";
 import type { DemoLoginInputDemoRole } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +56,7 @@ export default function Landing() {
   const logout = useLogoutAccount();
   const refresh = useRefreshSession();
   const { toast } = useToast();
+  const [guideDismissed, setGuideDismissed] = useState(false);
   const { data: openTables } = useListOpenTables({
     query: { refetchInterval: 10000 },
   });
@@ -116,7 +118,54 @@ export default function Landing() {
               )}
             </div>
           </div>
-          <div className="mt-14 rise" style={{ animationDelay: ".1s" }}>
+          {!guideDismissed && (
+            <div
+              data-testid="card-judges-guide"
+              className="mt-6 rounded-2xl border border-[hsl(40_80%_55%/.4)] bg-[hsl(222_48%_18%/.92)] p-4 text-[hsl(40_45%_95%)] shadow-lg rise"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-sm font-bold text-gold">
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  Judges: try Fadl in 60 seconds
+                </p>
+                <button
+                  type="button"
+                  data-testid="button-dismiss-judges-guide"
+                  aria-label="Dismiss judges guide"
+                  onClick={() => setGuideDismissed(true)}
+                  className="tap -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[hsl(40_25%_75%)] hover:bg-[hsl(222_45%_26%)] hover:text-[hsl(40_45%_95%)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <ol className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[hsl(40_30%_86%)]">
+                <li className="flex gap-2">
+                  <span className="font-num font-bold text-gold">1)</span>
+                  <span>Click "Try as Masjid" and post some food.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-num font-bold text-gold">2)</span>
+                  <span>
+                    Open an incognito window, click "Try as Shelter", and accept
+                    the gold "Offered to you" card — watch the masjid's card
+                    update live.
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-num font-bold text-gold">3)</span>
+                  <span>
+                    Click "Open tables near you" to see what the public sees (no
+                    login).
+                  </span>
+                </li>
+              </ol>
+              <p className="mt-2.5 rounded-xl bg-[hsl(222_50%_13%/.7)] px-3 py-2 text-[11px] leading-snug text-[hsl(40_65%_78%)]">
+                Use 'Skip 10-min wait (demo)' and 'Open now (demo)' to see every
+                step quickly.
+              </p>
+            </div>
+          )}
+          <div className="mt-10 rise" style={{ animationDelay: ".1s" }}>
             <Crescent className="h-14 w-14" />
             <h1 className="font-display mt-4 text-[2.9rem] font-semibold leading-[1.02]">Iftar leftovers,<br /><span className="text-gold italic">rescued tonight.</span></h1>
             <p className="mt-5 max-w-sm text-[hsl(40_25%_80%)]">

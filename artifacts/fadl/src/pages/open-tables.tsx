@@ -22,6 +22,7 @@ import {
   type OpenTableStatus,
 } from "@workspace/api-client-react";
 import { Countdown, Crescent, Stars } from "@/components/brand";
+import { OpenTableShareActions } from "@/components/open-table-share";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
@@ -288,6 +289,14 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
               </>
             )}
           </button>
+
+          <OpenTableShareActions
+            postId={t.id}
+            dishName={t.dishName}
+            hostName={t.hostName}
+            address={t.hostAddress}
+            pickupDeadline={t.pickupDeadline}
+          />
         </div>
       </div>
     </article>

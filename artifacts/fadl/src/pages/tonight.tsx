@@ -39,6 +39,7 @@ import type {
 } from "@workspace/api-client-react";
 import { StatusBadge, Countdown } from "@/components/brand";
 import { ImpactCounter } from "@/components/impact-counter";
+import { OpenTableShareActions } from "@/components/open-table-share";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
@@ -47,6 +48,7 @@ import {
   fmtDate,
   fmtTime,
   formatCountdown,
+  useAuth,
   useNow,
   errMsg,
 } from "@/lib/fadl";
@@ -260,6 +262,7 @@ function TonightCard({
   highlightedClaimIds: Set<number>;
 }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const { toast } = useToast();
   const now = useNow();
   const upd = useUpdateFoodPostStatus();
@@ -682,6 +685,17 @@ function TonightCard({
                   –5
                 </button>
               </div>
+            </div>
+
+            <div className="border-t border-[hsl(40_55%_80%)] pt-2.5">
+              <OpenTableShareActions
+                compact
+                postId={p.id}
+                dishName={p.dishName}
+                hostName={user?.organizationName ?? "Community host"}
+                address={user?.address ?? ""}
+                pickupDeadline={p.pickupDeadline}
+              />
             </div>
           </div>
         )}
