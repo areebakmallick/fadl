@@ -1,4 +1,4 @@
-import { eq, and, gt, isNotNull } from "drizzle-orm";
+import { eq, and, gt, ilike, isNotNull } from "drizzle-orm";
 import {
   db,
   usersTable,
@@ -81,6 +81,20 @@ export async function seedDemoData(): Promise<void> {
 
       if (existing[0]) {
         accountIds[key] = existing[0].id;
+        // One-time idempotent cleanup if an older DB still has "Br. Ahmed" for Campbellton Islamic Centre
+        if (
+          key === "masjid" &&
+          (existing[0].savedPickupNotes?.toLowerCase().includes("ahmed") ||
+            existing[0].contactName.toLowerCase().includes("ahmed"))
+        ) {
+          await db
+            .update(usersTable)
+            .set({
+              contactName: acct.contactName,
+              savedPickupNotes: acct.savedPickupNotes,
+            })
+            .where(eq(usersTable.id, existing[0].id));
+        }
       } else {
         const [inserted] = await db
           .insert(usersTable)
@@ -122,6 +136,18 @@ export async function seedDemoData(): Promise<void> {
     // Seed 5 sample past iftar posts for Campbellton Islamic Centre
     const masjidId = accountIds["masjid"];
     if (masjidId) {
+      await db
+        .update(foodPostsTable)
+        .set({
+          pickupNotes: DEMO_ACCOUNTS.masjid.savedPickupNotes,
+        })
+        .where(
+          and(
+            eq(foodPostsTable.hostId, masjidId),
+            ilike(foodPostsTable.pickupNotes, "%ahmed%"),
+          ),
+        );
+
       const existingMasjidSamples = await db
         .select({ id: foodPostsTable.id })
         .from(foodPostsTable)

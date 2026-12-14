@@ -92,7 +92,7 @@ export default function Account() {
           <label className="block"><Label>Phone</Label><input data-testid="input-contact-phone" type="tel" className="field" value={f.contactPhone} onChange={set("contactPhone")} /></label>
         </div>
         {isRecv && <label className="block"><Label>Max travel distance (km)</Label><input data-testid="input-max-km" type="number" min={1} inputMode="numeric" className="field font-num" value={f.maxKm} onChange={set("maxKm")} /></label>}
-        {isHost && <label className="block"><Label>Saved pickup notes</Label><textarea data-testid="input-notes" rows={2} className="field resize-none" placeholder="Side door, ask for Br. Ahmed" value={f.notes} onChange={set("notes")} /></label>}
+        {isHost && <label className="block"><Label>Saved pickup notes</Label><textarea data-testid="input-notes" rows={2} className="field resize-none" placeholder="Side entrance off Monarch Park Ave — ring bell and ask for Sr. Areeba Mallick." value={f.notes} onChange={set("notes")} /></label>}
         <button data-testid="button-save-profile" disabled={upd.isPending} className="tap btn-navy flex w-full items-center justify-center">{upd.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Save changes"}</button>
       </form>
 

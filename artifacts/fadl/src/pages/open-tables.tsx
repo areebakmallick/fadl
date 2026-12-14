@@ -478,10 +478,12 @@ export default function OpenTables() {
             userLocation={userLoc}
             onMarkOnMyWay={handleMapOnMyWay}
             legend={[
-              { color: "#1F8A5B", label: "Plenty" },
-              { color: "#D97706", label: "Running low" },
-              { color: "#DC2626", label: "Almost gone" },
-              ...(userLoc ? [{ color: "#2563EB", label: "Your location" }] : []),
+              { color: "#1F8A5B", label: "Open table: Plenty", shape: "pin" },
+              { color: "#D97706", label: "Open table: Running low", shape: "pin" },
+              { color: "#DC2626", label: "Open table: Almost gone", shape: "pin" },
+              ...(userLoc
+                ? [{ color: "#2563EB", label: "You are here", shape: "dot" as const }]
+                : []),
             ]}
           />
         ) : data.tables.length === 0 ? (

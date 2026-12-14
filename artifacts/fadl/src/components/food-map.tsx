@@ -178,6 +178,12 @@ function buildPopupElement(
   return root;
 }
 
+export interface MapLegendItem {
+  color: string;
+  label: string;
+  shape?: "pin" | "dot";
+}
+
 export function FoodMap({
   pins,
   userLocation,
@@ -187,7 +193,7 @@ export function FoodMap({
   pins: FoodMapPin[];
   userLocation?: UserLocationDot | null;
   onMarkOnMyWay?: (id: number) => void;
-  legend: { color: string; label: string }[];
+  legend: MapLegendItem[];
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -285,14 +291,47 @@ export function FoodMap({
           style={{ minHeight: 380 }}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-2 text-xs text-muted-foreground">
+      <div
+        data-testid="map-legend"
+        className="card-warm flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5 text-xs text-foreground"
+      >
         {legend.map((item) => (
-          <span key={item.label} className="inline-flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10"
-              style={{ backgroundColor: item.color }}
-            />
-            {item.label}
+          <span key={item.label} className="inline-flex items-center gap-1.5 font-medium">
+            {item.shape === "dot" ? (
+              <span className="relative inline-grid h-4 w-4 place-items-center">
+                <span
+                  className="absolute inset-0 rounded-full opacity-25"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span
+                  className="relative h-2.5 w-2.5 rounded-full border-2 border-white shadow-xs"
+                  style={{ backgroundColor: item.color }}
+                />
+              </span>
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="13"
+                height="17"
+                viewBox="0 0 32 42"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <path
+                  d="M16 1C7.716 1 1 7.716 1 16c0 10.5 13.6 24.1 14.2 24.7a1.1 1.1 0 0 0 1.6 0C17.4 40.1 31 26.5 31 16 31 7.716 24.284 1 16 1Z"
+                  fill={item.color}
+                  stroke="#FFFFFF"
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx="16"
+                  cy="15.5"
+                  r="5.5"
+                  fill={item.color === "#D99B26" ? "#14213D" : item.color === "#1B2B4B" ? "#E3A93B" : "#FFFFFF"}
+                />
+              </svg>
+            )}
+            <span>{item.label}</span>
           </span>
         ))}
       </div>

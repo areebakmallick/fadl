@@ -1195,9 +1195,14 @@ export default function Find() {
               pins={mapPins}
               userLocation={userLoc}
               legend={[
-                { color: "#D99B26", label: "Exclusive offer" },
-                { color: "#1B2B4B", label: "Open to all" },
-                { color: "#2563EB", label: "Your location" },
+                { color: "#D99B26", label: "Offered to you (exclusive offer)", shape: "pin" },
+                { color: "#1B2B4B", label: "Available to claim", shape: "pin" },
+                { color: "#1F8A5B", label: "Open table: Plenty", shape: "pin" },
+                { color: "#D97706", label: "Open table: Running low", shape: "pin" },
+                { color: "#DC2626", label: "Open table: Almost gone", shape: "pin" },
+                ...(userLoc
+                  ? [{ color: "#2563EB", label: "Your location", shape: "dot" as const }]
+                  : []),
               ]}
             />
           ) : feedCount === 0 ? (
