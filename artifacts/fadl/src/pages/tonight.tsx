@@ -40,6 +40,7 @@ import type {
 import { StatusBadge, Countdown } from "@/components/brand";
 import { ImpactCounter } from "@/components/impact-counter";
 import { OpenTableShareActions } from "@/components/open-table-share";
+import { ShareImpactButton } from "@/components/share-impact-modal";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
@@ -817,6 +818,7 @@ function PastRow({ p }: { p: FoodPost }) {
 }
 
 export default function Tonight() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const { data, isLoading, isError, refetch } = useListMyHostPosts({
     query: {
@@ -994,7 +996,10 @@ export default function Tonight() {
         </section>
       )}
 
-      <ImpactCounter compact />
+      <div className="space-y-3">
+        <ImpactCounter compact />
+        <ShareImpactButton hostName={user?.organizationName ?? "Our community"} />
+      </div>
     </div>
   );
 }

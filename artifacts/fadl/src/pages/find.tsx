@@ -7,6 +7,8 @@ import {
   Clock,
   ExternalLink,
   Leaf,
+  List,
+  Map as MapIcon,
   MapPin,
   Minus,
   Navigation,
@@ -37,6 +39,7 @@ import {
   type ReceiverClaim,
 } from "@workspace/api-client-react";
 import { Countdown, StatusBadge, VerifiedBadge } from "@/components/brand";
+import { FoodMap, type FoodMapPin, type MapPinColor } from "@/components/food-map";
 import { useToast } from "@/hooks/use-toast";
 import {
   EVENT_LABELS,
@@ -950,6 +953,7 @@ function PickupCard({ c }: { c: ReceiverClaim }) {
 export default function Find() {
   const { user } = useAuth();
   const [tab, setTab] = useState<"feed" | "pickups">("feed");
+  const [view, setView] = useState<"list" | "map">("list");
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | "unsupported">(() =>
     typeof Notification === "undefined" ? "unsupported" : Notification.permission,
   );
@@ -1007,6 +1011,53 @@ export default function Find() {
   const exclusiveCount = data?.exclusiveOffers.length ?? 0;
   const openCount = data?.posts.length ?? 0;
   const feedCount = exclusiveCount + openCount;
+
+  const mapPins: FoodMapPin[] = [
+    ...(data?.exclusiveOffers ?? [])
+      .filter((p) => p.hostLatitude != null && p.hostLongitude != null)
+      .map((p) => ({
+        id: p.id,
+        lat: p.hostLatitude!,
+        lng: p.hostLongitude!,
+        color: "gold" as MapPinColor,
+        dishName: p.dishName,
+        hostName: p.hostName,
+        hostAddress: p.hostAddress,
+        badgeText: `Offered · ${p.offeredPlates ?? p.platesRemaining} plates`,
+        pickupDeadline: p.pickupDeadline,
+        directionsUrl: mapsDirectionsUrl(p.hostAddress, p.hostLatitude, p.hostLongitude),
+      })),
+    ...(data?.posts ?? [])
+      .filter((p) => p.hostLatitude != null && p.hostLongitude != null)
+      .map((p) => {
+        let color: MapPinColor = "navy";
+        if (p.openTableAt) {
+          color =
+            p.openTableStatus === "running_low"
+              ? "amber"
+              : p.openTableStatus === "almost_gone"
+                ? "red"
+                : "green";
+        }
+        return {
+          id: p.id,
+          lat: p.hostLatitude!,
+          lng: p.hostLongitude!,
+          color,
+          dishName: p.dishName,
+          hostName: p.hostName,
+          hostAddress: p.hostAddress,
+          badgeText: `${p.platesRemaining} plates left`,
+          pickupDeadline: p.pickupDeadline,
+          directionsUrl: mapsDirectionsUrl(p.hostAddress, p.hostLatitude, p.hostLongitude),
+        };
+      }),
+  ];
+
+  const userLoc =
+    user?.latitude != null && user?.longitude != null
+      ? { lat: user.latitude, lng: user.longitude, label: user.organizationName }
+      : null;
 
   return (
     <div className="space-y-5">
@@ -1105,67 +1156,113 @@ export default function Find() {
             Try again
           </button>
         </div>
-      ) : feedCount === 0 ? (
-        <div className="rounded-3xl border-2 border-dashed border-[hsl(36_30%_80%)] p-8 text-center">
-          <svg viewBox="0 0 64 64" className="mx-auto h-14 w-14">
-            <path
-              d="M40 8a24 24 0 1 0 16 40A19 19 0 0 1 40 8Z"
-              fill="hsl(40 80% 55%)"
-              opacity=".85"
-            />
-          </svg>
-          <p className="font-display mt-3 text-xl">Quiet night so far.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Hosts usually post right after maghrib and tarawih. This page checks
-            automatically every 5 seconds.
-          </p>
-          <button
-            data-testid="button-refresh"
-            onClick={() => refetch()}
-            className="tap btn-navy mt-5 inline-flex items-center gap-2 px-6"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
-            />
-            Refresh now
-          </button>
-        </div>
       ) : (
-        <div className="space-y-5">
-          {data.exclusiveOffers.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[hsl(36_75%_38%)]">
-                Exclusive offers for you
-              </p>
-              {data.exclusiveOffers.map((p, i) => (
-                <FoodCard
-                  key={`offer-${p.id}`}
-                  p={p}
-                  i={i}
-                  isExclusive
-                  standingMaxPlates={standingMaxPlates}
-                  onClaimed={() => setTab("pickups")}
-                />
-              ))}
-            </div>
-          )}
+        <div className="space-y-4">
+          <div
+            data-testid="toggle-find-view"
+            className="grid grid-cols-2 rounded-2xl bg-muted p-1"
+          >
+            <button
+              type="button"
+              data-testid="button-find-list"
+              onClick={() => setView("list")}
+              className={`tap flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-colors ${
+                view === "list"
+                  ? "bg-navy text-gold shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              <List className="h-4 w-4" />
+              List
+            </button>
+            <button
+              type="button"
+              data-testid="button-find-map"
+              onClick={() => setView("map")}
+              className={`tap flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-colors ${
+                view === "map"
+                  ? "bg-navy text-gold shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              <MapIcon className="h-4 w-4" />
+              Map
+            </button>
+          </div>
 
-          {data.posts.length > 0 && (
-            <div className="space-y-3">
-              {data.exclusiveOffers.length > 0 && (
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Open to all receivers
-                </p>
-              )}
-              {data.posts.map((p, i) => (
-                <FoodCard
-                  key={`open-${p.id}`}
-                  p={p}
-                  i={i}
-                  standingMaxPlates={standingMaxPlates}
-                  onClaimed={() => setTab("pickups")}
+          {view === "map" ? (
+            <FoodMap
+              pins={mapPins}
+              userLocation={userLoc}
+              legend={[
+                { color: "#D99B26", label: "Exclusive offer" },
+                { color: "#1B2B4B", label: "Open to all" },
+                { color: "#2563EB", label: "Your location" },
+              ]}
+            />
+          ) : feedCount === 0 ? (
+            <div className="rounded-3xl border-2 border-dashed border-[hsl(36_30%_80%)] p-8 text-center">
+              <svg viewBox="0 0 64 64" className="mx-auto h-14 w-14">
+                <path
+                  d="M40 8a24 24 0 1 0 16 40A19 19 0 0 1 40 8Z"
+                  fill="hsl(40 80% 55%)"
+                  opacity=".85"
                 />
-              ))}
+              </svg>
+              <p className="font-display mt-3 text-xl">Quiet night so far.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Hosts usually post right after maghrib and tarawih. This page checks
+                automatically every 5 seconds.
+              </p>
+              <button
+                data-testid="button-refresh"
+                onClick={() => refetch()}
+                className="tap btn-navy mt-5 inline-flex items-center gap-2 px-6"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+                />
+                Refresh now
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {data.exclusiveOffers.length > 0 && (
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[hsl(36_75%_38%)]">
+                    Exclusive offers for you
+                  </p>
+                  {data.exclusiveOffers.map((p, i) => (
+                    <FoodCard
+                      key={`offer-${p.id}`}
+                      p={p}
+                      i={i}
+                      isExclusive
+                      standingMaxPlates={standingMaxPlates}
+                      onClaimed={() => setTab("pickups")}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {data.posts.length > 0 && (
+                <div className="space-y-3">
+                  {data.exclusiveOffers.length > 0 && (
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                      Open to all receivers
+                    </p>
+                  )}
+                  {data.posts.map((p, i) => (
+                    <FoodCard
+                      key={`open-${p.id}`}
+                      p={p}
+                      i={i}
+                      standingMaxPlates={standingMaxPlates}
+                      onClaimed={() => setTab("pickups")}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

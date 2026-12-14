@@ -8,6 +8,8 @@ import {
   ExternalLink,
   Heart,
   Leaf,
+  List,
+  Map as MapIcon,
   MapPin,
   Navigation,
   RefreshCw,
@@ -22,6 +24,7 @@ import {
   type OpenTableStatus,
 } from "@workspace/api-client-react";
 import { Countdown, Crescent, Stars } from "@/components/brand";
+import { FoodMap, type FoodMapPin, type MapPinColor } from "@/components/food-map";
 import { OpenTableShareActions } from "@/components/open-table-share";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -303,8 +306,19 @@ function OpenTableCard({ t, i }: { t: OpenTablePost; i: number }) {
   );
 }
 
+function statusToPinColor(status: OpenTableStatus): MapPinColor {
+  if (status === "running_low") return "amber";
+  if (status === "almost_gone") return "red";
+  return "green";
+}
+
 export default function OpenTables() {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [view, setView] = useState<"list" | "map">("list");
+  const [mapSentIds, setMapSentIds] = useState<Set<number>>(() => new Set());
+  const onMyWayMut = useMarkOpenTableOnMyWay();
   const { data, isLoading, isError, refetch, isFetching } = useListOpenTables({
     query: {
       refetchInterval: 5000,
@@ -318,6 +332,60 @@ export default function OpenTables() {
       ? "/find"
       : "/tonight"
     : "/";
+
+  function handleMapOnMyWay(postId: number) {
+    const table = data?.tables.find((x) => x.id === postId);
+    if (!table) return;
+    const key = getStorageKey(table);
+    if (readOnMyWay(key) || mapSentIds.has(postId)) return;
+    onMyWayMut.mutate(
+      { id: postId },
+      {
+        onSuccess: () => {
+          try {
+            window.localStorage.setItem(key, "1");
+          } catch {
+            // ignore storage errors
+          }
+          setMapSentIds((prev) => new Set(prev).add(postId));
+          qc.invalidateQueries({ queryKey: getListOpenTablesQueryKey() });
+          toast({ title: "Thanks — the host knows you're coming" });
+        },
+        onError: (e) =>
+          toast({
+            title: "Could not send",
+            description: errMsg(e),
+            variant: "destructive",
+          }),
+      },
+    );
+  }
+
+  const mapPins: FoodMapPin[] = (data?.tables ?? [])
+    .filter((t) => t.hostLatitude != null && t.hostLongitude != null)
+    .map((t) => {
+      const avail = AVAILABILITY_META[t.openTableStatus] ?? AVAILABILITY_META.plenty;
+      const alreadySent = readOnMyWay(getStorageKey(t)) || mapSentIds.has(t.id);
+      return {
+        id: t.id,
+        lat: t.hostLatitude!,
+        lng: t.hostLongitude!,
+        color: statusToPinColor(t.openTableStatus),
+        dishName: t.dishName,
+        hostName: t.hostName,
+        hostAddress: t.hostAddress,
+        badgeText: `${avail.label} · ~${t.platesRemaining} plates`,
+        pickupDeadline: t.pickupDeadline,
+        directionsUrl: mapsDirectionsUrl(t.hostAddress, t.hostLatitude, t.hostLongitude),
+        showOnMyWay: true,
+        sentOnMyWay: alreadySent,
+      };
+    });
+
+  const userLoc =
+    user?.latitude != null && user?.longitude != null
+      ? { lat: user.latitude, lng: user.longitude, label: user.organizationName }
+      : null;
 
   return (
     <div className="min-h-[100dvh]">
@@ -355,6 +423,38 @@ export default function OpenTables() {
       </header>
 
       <main className="mx-auto max-w-xl space-y-5 px-4 py-6 pb-16">
+        <div
+          data-testid="toggle-open-tables-view"
+          className="grid grid-cols-2 rounded-2xl bg-muted p-1"
+        >
+          <button
+            type="button"
+            data-testid="button-open-tables-list"
+            onClick={() => setView("list")}
+            className={`tap flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-colors ${
+              view === "list"
+                ? "bg-navy text-gold shadow-sm"
+                : "text-muted-foreground"
+            }`}
+          >
+            <List className="h-4 w-4" />
+            List
+          </button>
+          <button
+            type="button"
+            data-testid="button-open-tables-map"
+            onClick={() => setView("map")}
+            className={`tap flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-colors ${
+              view === "map"
+                ? "bg-navy text-gold shadow-sm"
+                : "text-muted-foreground"
+            }`}
+          >
+            <MapIcon className="h-4 w-4" />
+            Map
+          </button>
+        </div>
+
         {isLoading ? (
           [0, 1].map((i) => (
             <div key={i} className="h-72 animate-pulse rounded-2xl bg-muted" />
@@ -372,6 +472,18 @@ export default function OpenTables() {
               Try again
             </button>
           </div>
+        ) : view === "map" ? (
+          <FoodMap
+            pins={mapPins}
+            userLocation={userLoc}
+            onMarkOnMyWay={handleMapOnMyWay}
+            legend={[
+              { color: "#1F8A5B", label: "Plenty" },
+              { color: "#D97706", label: "Running low" },
+              { color: "#DC2626", label: "Almost gone" },
+              ...(userLoc ? [{ color: "#2563EB", label: "Your location" }] : []),
+            ]}
+          />
         ) : data.tables.length === 0 ? (
           <div className="rounded-3xl border-2 border-dashed border-[hsl(36_30%_80%)] p-8 text-center">
             <svg viewBox="0 0 64 64" className="mx-auto h-14 w-14">
